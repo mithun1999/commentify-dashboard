@@ -12,7 +12,9 @@ import {
   getApiErrorCode,
   getReadableErrorMessage,
   isAmbiguousMutationFailure,
+  isOwnedByOtherAccountError,
   LinkConfirmationUncertainError,
+  ownedByOtherAccountMessage,
   PROFILE_CLEANUP_PENDING,
   ProfileReconnectRequiredError,
   toReconnectRequiredError,
@@ -298,7 +300,30 @@ function applyLinkedProfile(
   })
 }
 
-function reportLinkFailure(error: unknown, fallback: string) {
+/**
+ * `onOwnedByOtherAccount` lets a screen with room for it explain an account
+ * that is held by another Commentify login and offer the two ways out, in
+ * place of the toast.
+ */
+type LinkHookOptions = { onOwnedByOtherAccount?: () => void }
+
+function reportLinkFailure(
+  error: unknown,
+  fallback: string,
+  platformLabel = 'LinkedIn',
+  options: LinkHookOptions = {}
+) {
+  if (isOwnedByOtherAccountError(error)) {
+    if (options.onOwnedByOtherAccount) {
+      options.onOwnedByOtherAccount()
+      return
+    }
+    toast.error(ownedByOtherAccountMessage(platformLabel), {
+      id: 'link-owned-elsewhere',
+      duration: 15000,
+    })
+    return
+  }
   if (error instanceof LinkConfirmationUncertainError) {
     toast.error(error.message, {
       id: 'link-uncertain',
@@ -318,7 +343,10 @@ function reportLinkFailure(error: unknown, fallback: string) {
   toast.error(getReadableErrorMessage(error, fallback))
 }
 
-export const useLinkProfile = (_isOnboardingStep: boolean = false) => {
+export const useLinkProfile = (
+  _isOnboardingStep: boolean = false,
+  options: LinkHookOptions = {}
+) => {
   const chromeExtensionAvailable = useFeatureFlagEnabled('chrome-extension-available')
   const queryClient = useQueryClient()
   const setActiveProfile = useProfileStore((s) => s.setActiveProfile)
@@ -349,7 +377,12 @@ export const useLinkProfile = (_isOnboardingStep: boolean = false) => {
         if (!confirmed) return undefined
         return runLink({ ...payload, reconnect: true }, false)
       }
-      reportLinkFailure(error, 'Something went wrong while linking profile')
+      reportLinkFailure(
+        error,
+        'Something went wrong while linking profile',
+        'LinkedIn',
+        options
+      )
       return undefined
     }
   }
@@ -404,7 +437,10 @@ export const useLinkProfile = (_isOnboardingStep: boolean = false) => {
   return { linkProfile: linkProfileWithValidation, isLinkingProfile: isPending }
 }
 
-export const useLinkTwitterProfile = (_isOnboardingStep: boolean = false) => {
+export const useLinkTwitterProfile = (
+  _isOnboardingStep: boolean = false,
+  options: LinkHookOptions = {}
+) => {
   const queryClient = useQueryClient()
   const setActiveProfile = useProfileStore((s) => s.setActiveProfile)
   const askReconnect = useReconnectPromptStore((s) => s.ask)
@@ -434,7 +470,12 @@ export const useLinkTwitterProfile = (_isOnboardingStep: boolean = false) => {
         if (!confirmed) return undefined
         return runLink({ ...payload, reconnect: true }, false)
       }
-      reportLinkFailure(error, 'Something went wrong while linking X profile')
+      reportLinkFailure(
+        error,
+        'Something went wrong while linking X profile',
+        'X',
+        options
+      )
       return undefined
     }
   }

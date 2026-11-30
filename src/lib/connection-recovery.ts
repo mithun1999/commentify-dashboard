@@ -123,6 +123,22 @@ export function getApiErrorCode(error: unknown): string | undefined {
 
 export const PROFILE_RECONNECT_REQUIRED = 'PROFILE_RECONNECT_REQUIRED'
 export const PROFILE_CLEANUP_PENDING = 'PROFILE_CLEANUP_PENDING'
+export const PROFILE_OWNED_BY_OTHER_ACCOUNT = 'PROFILE_OWNED_BY_OTHER_ACCOUNT'
+
+/**
+ * The backend refused the link because this LinkedIn or X account is already
+ * connected to a different Commentify login. Nearly always that login is the
+ * same person's older signup under another email, so the browser is signed in
+ * to the right LinkedIn or X account and "switch account" advice cannot work.
+ */
+export function isOwnedByOtherAccountError(error: unknown): boolean {
+  return getApiErrorCode(error) === PROFILE_OWNED_BY_OTHER_ACCOUNT
+}
+
+/** One-line version for places that only have a toast. */
+export function ownedByOtherAccountMessage(platformLabel: string): string {
+  return `This ${platformLabel} account is already connected to another Commentify login, usually an older signup of yours under a different email. Sign in with that email, or message support and we will move it here.`
+}
 
 /**
  * The backend refused to restore a deliberately disconnected account because

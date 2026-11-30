@@ -2,10 +2,12 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Info, Loader2 } from 'lucide-react'
+import { CheckCircle2, Info, Loader2, UserX } from 'lucide-react'
 import { IconBrandLinkedin, IconBrandX } from '@tabler/icons-react'
+import { Crisp } from 'crisp-sdk-web'
 import { usePostHog } from 'posthog-js/react'
 import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 import { useOnboarding } from '@/stores/onboarding.store'
 import { useProfileStore } from '@/stores/profile.store'
 import {
@@ -31,6 +33,7 @@ import {
   useGetUserQuery,
   useUpdateOnboardingStatus,
 } from '@/features/auth/query/user.query'
+import { signOut } from '@/features/auth/utils/auth.util'
 import { OnboardingCard } from '@/features/onboarding/onboarding-card'
 import { OnboardingNavigation } from '@/features/onboarding/onboarding-navigation'
 import {
@@ -48,6 +51,7 @@ import {
   describeFoundAccount,
   type FoundAccount,
 } from '@/features/onboarding/utils/found-account'
+import { describeHeldAccount } from '@/features/onboarding/utils/held-account'
 import {
   ProfileQueryEnum,
   useGetAllProfileQuery,
@@ -88,14 +92,36 @@ export function LinkedInStep() {
   useTrackStepView('connect-account')
   const { isChecking: isExtensionGuardChecking } = useExtensionGuard()
   const posthog = usePostHog()
+  const posthogRef = useRef(posthog)
+  posthogRef.current = posthog
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: onboardingData, updateData, markStepCompleted } =
     useOnboarding()
   const { data: user } = useGetUserQuery()
   const activeProfile = useProfileStore((s) => s.activeProfile)
   const { data: profiles, isLoading } = useGetAllProfileQuery()
-  const { linkProfile, isLinkingProfile } = useLinkProfile(true)
-  const { linkTwitterProfile, isLinkingTwitterProfile } = useLinkTwitterProfile(true)
+  // The account the backend refused because another Commentify login holds
+  // it, by handle. Keyed on the handle so signing in to a different LinkedIn
+  // or X account brings the normal confirmation back.
+  const [heldHandle, setHeldHandle] = useState<string | null>(null)
+  const foundAccountRef = useRef<ProfileData | null>(null)
+  const onOwnedByOtherAccount = () => {
+    const held = foundAccountRef.current
+    if (!held) return
+    const view = describeFoundAccount(held)
+    setHeldHandle(view.handle || view.name)
+    posthogRef.current?.capture(`onboarding_${held._platform}_held_by_other_login`, {
+      handle: view.handle,
+    })
+  }
+  const { linkProfile, isLinkingProfile } = useLinkProfile(true, {
+    onOwnedByOtherAccount,
+  })
+  const { linkTwitterProfile, isLinkingTwitterProfile } = useLinkTwitterProfile(
+    true,
+    { onOwnedByOtherAccount }
+  )
   const { updateOnboardingStatusAsync, isUpdatingOnboardingStatus } =
     useUpdateOnboardingStatus()
   const [extensionState, setExtensionState] = useState<ExtensionState>({
@@ -106,6 +132,7 @@ export function LinkedInStep() {
   const [isLinking, setIsLinking] = useState(false)
   const [profileData, setProfileData] = useState<ProfileData | null>(null)
   const [foundAccount, setFoundAccount] = useState<ProfileData | null>(null)
+  foundAccountRef.current = foundAccount
   const hasLinkedRef = useRef(false)
   const hasCollectedRef = useRef(false)
 
@@ -337,6 +364,34 @@ export function LinkedInStep() {
     window.open(config.loginUrl, '_blank')
   }
 
+  // Signing in with the email that already holds the account is one of the
+  // two ways out of a held account. Sign-in sends an unfinished signup back
+  // to onboarding and a finished one to its dashboard.
+  const handleSignInWithOtherEmail = async () => {
+    posthog?.capture(`onboarding_${platform}_held_sign_in_other_email`)
+    await signOut()
+    navigate({ to: '/sign-in' })
+  }
+
+  const handleAskToMove = (message: string) => {
+    posthog?.capture(`onboarding_${platform}_held_ask_to_move`)
+    try {
+      if (Crisp.isCrispInjected()) {
+        Crisp.message.setMessageText(message)
+        Crisp.chat.open()
+        return
+      }
+    } catch {
+      /* Crisp not loaded: fall through to email */
+    }
+    window.open(
+      `mailto:support@commentify.co?subject=${encodeURIComponent(
+        'Move my account to this Commentify login'
+      )}&body=${encodeURIComponent(message)}`,
+      '_blank'
+    )
+  }
+
   useEffect(() => {
     if (profileData || isConnectStepCompleted) return
 
@@ -369,6 +424,18 @@ export function LinkedInStep() {
 
   const hasProfileInfo = profileData || (isConnectStepCompleted && onboardingData.userProfile)
   const foundView = foundAccount ? describeFoundAccount(foundAccount) : null
+  const heldView =
+    foundAccount &&
+    foundView &&
+    heldHandle !== null &&
+    heldHandle === (foundView.handle || foundView.name)
+      ? describeHeldAccount({
+          platform: foundAccount._platform,
+          accountName: foundView.name,
+          accountHandle: foundView.handle,
+          signedInEmail: user?.email,
+        })
+      : null
 
   const resolvedProfileId =
     onboardingData.linkedProfileId ??
@@ -509,7 +576,57 @@ export function LinkedInStep() {
               </div>
             )}
 
-            {!hasProfileInfo && foundView && (
+            {!hasProfileInfo && foundView && heldView && (
+              <div
+                className='flex w-full flex-col gap-4'
+                data-testid='held-account'
+              >
+                <div className='flex items-start gap-2'>
+                  <UserX className='mt-0.5 h-5 w-5 shrink-0 text-amber-600' />
+                  <p className='font-medium'>{heldView.title}</p>
+                </div>
+                <div className='flex items-center gap-4 rounded border p-3'>
+                  <div className='relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800'>
+                    <span className='text-muted-foreground'>
+                      {foundView.initials}
+                    </span>
+                  </div>
+                  <div className='min-w-0'>
+                    <h3 className='truncate font-medium'>{foundView.name}</h3>
+                    <p className='text-muted-foreground truncate text-sm font-medium'>
+                      {foundView.handle}
+                    </p>
+                  </div>
+                </div>
+                <p className='text-muted-foreground text-sm'>{heldView.body}</p>
+                <p className='text-muted-foreground text-sm'>
+                  {heldView.nextSteps}
+                </p>
+                <div className='flex flex-col gap-2 sm:flex-row'>
+                  <Button className='flex-1' onClick={handleSignInWithOtherEmail}>
+                    {heldView.signInLabel}
+                  </Button>
+                  <Button
+                    variant='outline'
+                    className='flex-1'
+                    onClick={() => handleAskToMove(heldView.supportMessage)}
+                  >
+                    {heldView.supportLabel}
+                  </Button>
+                </div>
+                <Button
+                  variant='link'
+                  size='sm'
+                  className='text-muted-foreground self-center'
+                  onClick={handleWrongAccount}
+                >
+                  Use a different {platform === 'twitter' ? 'X' : 'LinkedIn'}{' '}
+                  account instead
+                </Button>
+              </div>
+            )}
+
+            {!hasProfileInfo && foundView && !heldView && (
               <div
                 className='flex w-full flex-col gap-4'
                 data-testid='found-account'

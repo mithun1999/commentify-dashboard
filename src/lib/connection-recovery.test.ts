@@ -10,7 +10,9 @@ import {
   getAxiosStatus,
   getReadableErrorMessage,
   isAmbiguousMutationFailure,
+  isOwnedByOtherAccountError,
   isSessionExpiredError,
+  ownedByOtherAccountMessage,
   queryHasCachedData,
   shouldSuppressGlobalErrorNotice,
   toReconnectRequiredError,
@@ -264,6 +266,22 @@ describe('getApiErrorCode / toReconnectRequiredError', () => {
     })
     expect(getApiErrorCode(error)).toBe('PROFILE_RECONNECT_REQUIRED')
     expect(toReconnectRequiredError(error)?.profile.publicIdentifier).toBe('jane')
+  })
+
+  it('recognises an account held by another Commentify login, from either error shape', () => {
+    const body = {
+      code: 'PROFILE_OWNED_BY_OTHER_ACCOUNT',
+      message: 'This LinkedIn profile is linked with a different account.',
+    }
+    expect(isOwnedByOtherAccountError(apiRequestError(409, body))).toBe(true)
+    expect(isOwnedByOtherAccountError(axiosErrorWithStatus(409, body))).toBe(true)
+    expect(
+      isOwnedByOtherAccountError(
+        apiRequestError(409, { code: 'PROFILE_RECONNECT_REQUIRED' })
+      )
+    ).toBe(false)
+    expect(isOwnedByOtherAccountError(new Error('boom'))).toBe(false)
+    expect(ownedByOtherAccountMessage('X')).toMatch(/This X account is already connected to another Commentify login/)
   })
 
   it('ignores errors without that code', () => {
