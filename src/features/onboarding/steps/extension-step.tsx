@@ -41,6 +41,10 @@ import {
 import { OnboardingCard } from '@/features/onboarding/onboarding-card'
 import { OnboardingNavigation } from '../onboarding-navigation'
 import { useTrackStepView } from '../hooks/useTrackStepView'
+import {
+  checkFailedMessage,
+  installHint,
+} from '../utils/extension-install-hint'
 
 const INSTALL_STEPS: {
   icon: typeof Download
@@ -98,6 +102,11 @@ export function ExtensionStep() {
   const [copiedAction, setCopiedAction] = useState<string | null>(null)
 
   const [lastCheckFailed, setLastCheckFailed] = useState(false)
+  // Our button only opens the store; once pressed, the hint under it names
+  // the step still waiting on the store page.
+  const [storeOpened, setStoreOpened] = useState(false)
+  const storeInstall = Boolean(chromeExtensionAvailable)
+  const hint = installHint({ storeInstall, storeOpened })
 
   // `requested`: the user asked for this check. The ones on arrival and on
   // coming back to the tab find nothing for anyone who has not installed yet,
@@ -213,8 +222,7 @@ export function ExtensionStep() {
             <div className='w-full max-w-xs space-y-3 text-center'>
               {lastCheckFailed && !isChecking && (
                 <p className='text-muted-foreground text-sm' role='status'>
-                  We couldn't reach the Commentify extension. If it's already
-                  installed, make sure it's enabled, then check again.
+                  {checkFailedMessage({ storeInstall })}
                 </p>
               )}
               {chromeExtensionAvailable ? (
@@ -222,6 +230,7 @@ export function ExtensionStep() {
                   className='w-full transition-all hover:shadow-md active:scale-95'
                   onClick={() => {
                     posthog?.capture('onboarding_extension_install_clicked', { source: 'web_store' })
+                    setStoreOpened(true)
                     window.open(envConfig.chromeWebStoreUrl, '_blank', 'noopener,noreferrer')
                   }}
                 >
@@ -239,6 +248,15 @@ export function ExtensionStep() {
                   <Download className='mr-2 h-4 w-4' />
                   Install Extension
                 </Button>
+              )}
+              {hint && (
+                <p
+                  className='text-foreground text-sm'
+                  role='status'
+                  data-testid='extension-install-hint'
+                >
+                  {hint}
+                </p>
               )}
               <button
                 className='text-muted-foreground hover:text-foreground flex w-full items-center justify-center gap-1.5 text-sm underline transition-colors'
