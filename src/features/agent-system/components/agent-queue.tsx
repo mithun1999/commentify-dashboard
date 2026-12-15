@@ -11,7 +11,7 @@ import {
   useAgentDeletePosts,
 } from '../hooks/use-agent-posts'
 import { useCurrentAgent } from '../hooks/use-current-agent'
-import { ApprovalReasonEnum } from '../enum/agent-run.enum'
+import { getQueueBulkScope } from '../utils/queue-bulk-scope'
 import { useHistoryStore } from '@/features/history/store/history.store'
 import { Button } from '@/components/ui/button'
 import type { IPost } from '@/features/history/interface/post.interface'
@@ -92,31 +92,20 @@ export function AgentQueue() {
     ).filter(Boolean)
   }, [rowSelection, tableData])
 
-  const getTargetRows = useCallback((): IPost[] => {
-    const selected = getSelectedRows()
-    return selected.length > 0 ? selected : (tableData as IPost[])
-  }, [getSelectedRows, tableData])
-
   const selectedCount = Object.values(rowSelection).filter(Boolean).length
   const hasSelection = selectedCount > 0
 
-  // Onboarding-preview drafts are excluded from the blanket approve. The
-  // preview searches all of LinkedIn rather than the current day to find a
-  // good example, so these can sit on posts that are weeks or months old, and
-  // publishing one of those unread reads worse than not commenting at all.
-  // Selecting a row is an explicit choice and is still honoured - this only
-  // removes them from the sweep nobody chose row by row.
-  const approvableRows = useMemo(() => {
-    if (hasSelection) return getSelectedRows()
-    return (tableData as IPost[]).filter(
-      (row) =>
-        row.comment?.approvalReason !== ApprovalReasonEnum.ONBOARDING_PREVIEW
-    )
-  }, [hasSelection, getSelectedRows, tableData])
-
-  const heldBackCount = hasSelection
-    ? 0
-    : (tableData as IPost[]).length - approvableRows.length
+  const bulk = useMemo(
+    () =>
+      getQueueBulkScope({
+        pageRows: tableData as IPost[],
+        selectedRows: getSelectedRows(),
+        totalDocs: pendingData?.totalDocs,
+      }),
+    [tableData, getSelectedRows, pendingData?.totalDocs]
+  )
+  const approvableRows = bulk.approveRows
+  const heldBackCount = bulk.heldBackCount
 
   const handleApprove = useCallback(() => {
     const posts = approvableRows.map(({ activityUrn, profileId }) => ({
@@ -129,13 +118,12 @@ export function AgentQueue() {
   }, [approvableRows, approvePosts])
 
   const handleDelete = useCallback(() => {
-    const rows = getTargetRows()
-    const ids = rows.map((row) => row._id)
+    const ids = bulk.deleteRows.map((row) => row._id)
     if (ids.length > 0) {
       deletePostComments({ ids })
     }
     setIsDeleteConfirmOpen(false)
-  }, [getTargetRows, deletePostComments])
+  }, [bulk.deleteRows, deletePostComments])
 
   if (!agent) return null
 
@@ -171,13 +159,7 @@ export function AgentQueue() {
               row checkboxes are the action here. */}
           {approvableRows.length > 0 && (
             <Button size='sm' disabled={isApprovingPosts} onClick={handleApprove}>
-              {isApprovingPosts
-                ? 'Approving…'
-                : hasSelection
-                  ? `Approve Selected (${selectedCount})`
-                  : heldBackCount > 0
-                    ? `Approve All (${approvableRows.length})`
-                    : 'Approve All'}
+              {isApprovingPosts ? 'Approving…' : bulk.approveLabel}
             </Button>
           )}
           <Button
@@ -186,11 +168,7 @@ export function AgentQueue() {
             disabled={isDeletingPostComments}
             onClick={() => setIsDeleteConfirmOpen(true)}
           >
-            {isDeletingPostComments
-              ? 'Deleting…'
-              : hasSelection
-                ? `Delete Selected (${selectedCount})`
-                : 'Delete All'}
+            {isDeletingPostComments ? 'Deleting…' : bulk.deleteLabel}
           </Button>
           {hasSelection ? (
             <span className='text-muted-foreground text-sm'>
@@ -207,12 +185,8 @@ export function AgentQueue() {
             open={isDeleteConfirmOpen}
             onOpenChange={setIsDeleteConfirmOpen}
             destructive
-            title={hasSelection ? 'Delete selected posts' : 'Delete all posts'}
-            desc={
-              hasSelection
-                ? `You are about to permanently delete ${selectedCount} selected post(s) from the approval list. This action cannot be undone.`
-                : `You are about to permanently delete all ${tableData.length} post(s) from the approval list. This action cannot be undone.`
-            }
+            title={bulk.deleteTitle}
+            desc={bulk.deleteDesc}
             isLoading={isDeletingPostComments}
             handleConfirm={handleDelete}
             confirmText='Delete'
