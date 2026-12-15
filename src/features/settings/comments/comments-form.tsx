@@ -48,6 +48,7 @@ import {
   useCreateCommentSettingQuery,
   useUpdateCommentSettingQuery,
 } from '@/features/settings/query/setting.query'
+import { forbidsAuthorName } from '@/features/settings/utils/author-name-rule'
 import { canSaveProfileSettings } from '@/features/users/utils/profile-status'
 import { toastFormError } from '@/lib/form-errors'
 import { UnlockWrapper } from '../components/UnlockWrapper'
@@ -108,6 +109,22 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
     resolver: zodResolver(commentSettingsSchema),
     defaultValues,
   })
+
+  // The tag goes in front of the comment when it is posted, after the writer
+  // has already followed the customer's instructions, so an instruction not to
+  // name the author and this switch cannot both hold.
+  const [tagAuthorOn, rulesNow, aboutNow] = form.watch([
+    'tagAuthor',
+    'rules',
+    'about',
+  ])
+  const tagAuthorClashesWithRules =
+    shouldDisplayTagAuthorSetting &&
+    tagAuthorOn &&
+    forbidsAuthorName(
+      shouldDisplayCommentRulesSetting ? rulesNow : '',
+      aboutNow
+    )
 
   const populateCommentSettingData = () => {
     const existingCommentSetting = activeProfile?.setting?.commentSetting
@@ -174,6 +191,7 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
 
     posthog?.capture('comment_settings_submitted', {
       hasExisting,
+      tagAuthorClashesWithRules,
       ...data,
     })
   }
@@ -474,7 +492,7 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
               name='tagAuthor'
               render={({ field }) => (
                 <UnlockWrapper isUnlocked={shouldDisplayTagAuthorSetting}>
-                  <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
+                  <FormItem className='flex flex-row flex-wrap items-center justify-between rounded-lg border p-4'>
                     <div className='space-y-0.5'>
                       <div className='flex items-center gap-2'>
                         <FormLabel className='text-base'>
@@ -482,7 +500,8 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                         </FormLabel>
                       </div>
                       <FormDescription>
-                        Mention the author in your comments
+                        Starts every comment with the author&apos;s name, as a
+                        tag
                       </FormDescription>
                     </div>
                     <FormControl>
@@ -491,6 +510,33 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
+                    {tagAuthorClashesWithRules && (
+                      <div
+                        role='alert'
+                        className='mt-3 flex w-full items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100'
+                      >
+                        <AlertCircle className='mt-0.5 h-4 w-4 shrink-0' />
+                        <div className='space-y-2'>
+                          <p>
+                            Your instructions say not to name the author, but
+                            this switch puts the author&apos;s name at the start
+                            of every comment. Turn it off to keep the name out.
+                          </p>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            onClick={() =>
+                              form.setValue('tagAuthor', false, {
+                                shouldDirty: true,
+                              })
+                            }
+                          >
+                            Turn off Tag Post Author
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                     {form.formState.errors.tagAuthor && (
                       <div className='text-destructive mt-2 flex items-center gap-2 text-sm'>
                         <AlertCircle className='h-4 w-4' />
