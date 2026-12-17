@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { xAccountLabel } from '@/features/users/utils/x-account'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 import { noteDownloadUrl, type LibraryClaim } from '../api/library.api'
 import {
@@ -292,7 +293,7 @@ export function NoteDrawer({
                             className='text-xs'
                           >
                             {p.platform === 'twitter'
-                              ? `@${(p as any).screenName ?? ''} on X`
+                              ? `${xAccountLabel(p)} on X`
                               : `${p.firstName} ${p.lastName} on LinkedIn`}
                           </SelectItem>
                         ))}
@@ -473,7 +474,7 @@ export function NoteDrawer({
                         <span className='text-muted-foreground shrink-0'>
                           {profile
                             ? profile.platform === 'twitter'
-                              ? `@${(profile as any).screenName ?? ''}`
+                              ? xAccountLabel(profile)
                               : profile.firstName
                             : ''}{' '}
                           · {u.status}

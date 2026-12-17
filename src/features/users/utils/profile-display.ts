@@ -1,10 +1,11 @@
 import { getAgentType } from '@/features/agent-system/registry'
 import { commentingAgentType } from '@/features/agent-system/hooks/use-agents'
+import { xAccountLabel } from '@/features/users/utils/x-account'
 import type { IProfile } from '@/features/users/interface/profile.interface'
 
 export function profileDisplayName(profile: IProfile) {
-  return profile.platform === 'twitter' && profile.screenName
-    ? `@${profile.screenName}`
+  return profile.platform === 'twitter'
+    ? xAccountLabel(profile)
     : `${profile.firstName} ${profile.lastName}`.trim() ||
         `@${profile.publicIdentifier}`
 }

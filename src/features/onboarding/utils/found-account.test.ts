@@ -74,4 +74,19 @@ describe('describeFoundAccount', () => {
       'Jane Doe'
     )
   })
+
+  it('tells apart X accounts whose names could not be read', () => {
+    const view = describeFoundAccount(
+      twitter({
+        twitterUserId: '123456789',
+        screenName: '',
+        displayName: '',
+        firstName: '',
+        lastName: '',
+      })
+    )
+    expect(view.name).toBe('X account (ID ending 6789)')
+    expect(view.handle).toBe('')
+    expect(view.url).toBeNull()
+  })
 })
