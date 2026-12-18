@@ -1,9 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { AlertCircle, Loader2, Sparkles } from 'lucide-react'
+import { AlertCircle, KeyRound, Loader2, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
+import { useAiKeysQuery } from '@/features/ai-keys/query/ai-keys.query'
+import {
+  aiKeyProblemFromFailureCause,
+  lastRunAiKeyMessage,
+  lastRunAiKeyProblem,
+} from '@/features/ai-keys/utils/ai-key-readiness'
 import { getAgentPlanTier } from '@/features/agent-system/registry'
 import { useUpdateScrapeSettingQuery } from '@/features/settings/query/setting.query'
 import type { IProfile } from '@/features/users/interface/profile.interface'
@@ -29,6 +35,9 @@ export function AgentRunStatusCard({
 }) {
   const { data: run, isLoading } = useGetAgentRunStatus(profileId, 'linkedin')
   const { data: user } = useGetUserQuery()
+  const { data: aiKeys, isSuccess: aiKeysLoaded } = useAiKeysQuery(
+    Boolean(user?.aiKeyRequired)
+  )
   const userPlan = getAgentPlanTier(user, 'comment')
   const { updateScrapeSetting, isUpdatingScrapeSetting } =
     useUpdateScrapeSettingQuery()
@@ -62,6 +71,38 @@ export function AgentRunStatusCard({
       rules: ss.rules,
     }
     updateScrapeSetting(payload)
+  }
+
+  // The run never started: the account's own AI keys couldn't be used. Say
+  // what to fix while that is still true; once a usable key is saved the next
+  // run goes ahead, so there is nothing to show.
+  if (
+    run.status === AgentRunStatusEnum.FAILED &&
+    aiKeyProblemFromFailureCause(run.failureCause)
+  ) {
+    const keyProblem = aiKeysLoaded ? lastRunAiKeyProblem(run, aiKeys) : null
+    if (!keyProblem) return null
+    return (
+      <Card className='mb-4 border-amber-300 dark:border-amber-500/40'>
+        <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+          <CardTitle className='flex items-center gap-2 text-sm font-medium'>
+            <KeyRound className='size-4 text-amber-600' />
+            {lastRunAiKeyMessage(keyProblem)}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-3'>
+          <p className='text-muted-foreground text-sm'>
+            Your agent runs on your own AI key. Once a working key is saved, the
+            next run goes ahead.
+          </p>
+          <Button asChild size='sm' variant='outline'>
+            <Link to='/ai-keys'>
+              {keyProblem === 'missing' ? 'Add key' : 'Fix it'}
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    )
   }
 
   // Non-auth hard failure: a short, honest status note.

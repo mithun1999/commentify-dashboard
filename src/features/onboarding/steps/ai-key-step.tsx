@@ -2,10 +2,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { usePostHog } from 'posthog-js/react'
 import { Button } from '@/components/ui/button'
 import { AiKeysForm } from '@/features/ai-keys/components/ai-keys-form'
+import { useAiKeysQuery } from '@/features/ai-keys/query/ai-keys.query'
 import {
-  openRouterKeyOf,
-  useAiKeysQuery,
-} from '@/features/ai-keys/query/ai-keys.query'
+  aiKeyOf,
+  isAiKeySetUp,
+} from '@/features/ai-keys/utils/ai-key-readiness'
 import {
   appsumoAccounts,
   StartWithOneNote,
@@ -23,7 +24,7 @@ import { OnboardingNavigation } from '../onboarding-navigation'
  * about us" (AppSumo) and the trial (they already paid). The preview ran on
  * Commentify's key; the agents run on theirs.
  *
- * The key can wait. A buyer without an OpenRouter account would otherwise be
+ * The key can wait. A buyer without an AI provider account would otherwise be
  * held here while they open one, unable to look around the product they just
  * bought. Their first account was connected and set up on the steps before,
  * so the key is the only thing its agents are missing, and the banner on every
@@ -39,8 +40,13 @@ export function AiKeyStep() {
   const { updateOnboardingStatusAsync, isUpdatingOnboardingStatus } =
     useUpdateOnboardingStatus()
 
-  const openRouter = openRouterKeyOf(keys)
-  const ready = Boolean(openRouter) && openRouter?.status !== 'invalid'
+  const ready = isAiKeySetUp(keys)
+  // `status` stays the OpenRouter key's, as it was before an OpenAI key alone
+  // was enough.
+  const keyStatuses = {
+    status: aiKeyOf(keys, 'openrouter')?.status ?? 'missing',
+    openAiStatus: aiKeyOf(keys, 'openai')?.status ?? 'missing',
+  }
   const accounts = appsumoAccounts(user)
 
   const completeSetup = () =>
@@ -54,9 +60,7 @@ export function AiKeyStep() {
     if (!ready) return false
     try {
       await completeSetup()
-      posthog?.capture('onboarding_ai_key_completed', {
-        status: openRouter?.status,
-      })
+      posthog?.capture('onboarding_ai_key_completed', keyStatuses)
       return true
     } catch {
       return false
@@ -69,9 +73,7 @@ export function AiKeyStep() {
     } catch {
       return
     }
-    posthog?.capture('onboarding_ai_key_later', {
-      status: openRouter?.status ?? 'missing',
-    })
+    posthog?.capture('onboarding_ai_key_later', keyStatuses)
     navigate({ to: '/' })
   }
 
@@ -84,15 +86,15 @@ export function AiKeyStep() {
         <div className='space-y-6'>
           <AiKeysForm />
           <p className='text-muted-foreground text-sm'>
-            Tip: give the key a monthly limit in OpenRouter. About $5 per
+            Tip: give the key a monthly limit with your provider. About $5 per
             account covers typical use.
           </p>
           <StartWithOneNote accounts={accounts} done />
           {!ready && (
             <p className='text-muted-foreground text-sm'>
-              Save your OpenRouter key to finish. No key yet? You can add it
-              later from AI keys in the sidebar, but your agents can't run until
-              you do.
+              Save an OpenRouter or OpenAI key to finish. No key yet? You can
+              add it later from AI keys in the sidebar, but your agents can't
+              run until you do.
             </p>
           )}
         </div>

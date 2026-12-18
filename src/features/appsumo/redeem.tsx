@@ -12,10 +12,8 @@ import { rememberPostLoginRedirect } from '@/lib/post-login-redirect'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AiKeysForm } from '@/features/ai-keys/components/ai-keys-form'
-import {
-  openRouterKeyOf,
-  useAiKeysQuery,
-} from '@/features/ai-keys/query/ai-keys.query'
+import { useAiKeysQuery } from '@/features/ai-keys/query/ai-keys.query'
+import { isAiKeySetUp } from '@/features/ai-keys/utils/ai-key-readiness'
 import AuthLayout from '@/features/auth/auth-layout'
 import {
   useGetUserQuery,
@@ -514,8 +512,7 @@ export default function AppsumoRedeem({ code }: { code?: string }) {
   // Setup asks for the key after the first account's preview. Someone already
   // set up (redeeming on an existing account) skips setup, so they add it here.
   const askKeyHere = onboarded && Boolean(user?.aiKeyRequired)
-  const openRouter = openRouterKeyOf(keysQuery.data)
-  const keyReady = Boolean(openRouter) && openRouter?.status !== 'invalid'
+  const keyReady = isAiKeySetUp(keysQuery.data)
 
   return (
     <Shell>
@@ -569,7 +566,7 @@ export default function AppsumoRedeem({ code }: { code?: string }) {
           keeps asking for it until it is saved. */}
       {askKeyHere && !keyReady && (
         <p className='text-muted-foreground text-center text-xs'>
-          Save your OpenRouter key to continue, or{' '}
+          Save an OpenRouter or OpenAI key to continue, or{' '}
           <Button
             type='button'
             variant='link'

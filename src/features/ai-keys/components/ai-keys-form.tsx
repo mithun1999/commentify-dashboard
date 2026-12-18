@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  Info,
   KeyRound,
   Loader2,
   RefreshCw,
@@ -19,6 +20,12 @@ import {
   useRemoveAiKey,
   useSaveAiKey,
 } from '../query/ai-keys.query'
+import {
+  AI_KEY_PROVIDER_NAMES,
+  aiKeyOf,
+  aiKeyReadiness,
+  isUsableAiKeyStatus,
+} from '../utils/ai-key-readiness'
 
 const PROVIDERS: Record<
   AiKeyProvider,
@@ -30,20 +37,27 @@ const PROVIDERS: Record<
   }
 > = {
   openrouter: {
-    name: 'OpenRouter',
+    name: AI_KEY_PROVIDER_NAMES.openrouter,
     placeholder: 'sk-or-v1-…',
     createUrl: 'https://openrouter.ai/settings/keys',
     creditUrl: 'https://openrouter.ai/settings/credits',
   },
   openai: {
-    name: 'OpenAI',
+    name: AI_KEY_PROVIDER_NAMES.openai,
     placeholder: 'sk-…',
     createUrl: 'https://platform.openai.com/api-keys',
     creditUrl: 'https://platform.openai.com/settings/organization/billing',
   },
 }
 
-function StatusLine({ view }: { view: AiKeyView }) {
+function StatusLine({
+  view,
+  agentsCanRun,
+}: {
+  view: AiKeyView
+  /** True when another saved key keeps the agents running. */
+  agentsCanRun: boolean
+}) {
   const provider = PROVIDERS[view.provider]
   if (view.status === 'valid') {
     const credit =
@@ -57,20 +71,29 @@ function StatusLine({ view }: { view: AiKeyView }) {
       </p>
     )
   }
+  const creditLink = (label: string) => (
+    <a
+      href={provider.creditUrl}
+      target='_blank'
+      rel='noreferrer'
+      className='underline underline-offset-2'
+    >
+      {label} on {provider.name}
+    </a>
+  )
   const message =
     view.status === 'out_of_credit' ? (
-      <>
-        This key works but has no credit left. Your agents stay paused until you{' '}
-        <a
-          href={provider.creditUrl}
-          target='_blank'
-          rel='noreferrer'
-          className='underline underline-offset-2'
-        >
-          add credit on {provider.name}
-        </a>
-        , then check again.
-      </>
+      agentsCanRun ? (
+        <>
+          This key works but has no credit left. {creditLink('Add credit')},
+          then check again.
+        </>
+      ) : (
+        <>
+          This key works but has no credit left. Your agents stay paused until
+          you {creditLink('add credit')}, then check again.
+        </>
+      )
     ) : view.status === 'invalid' ? (
       `${provider.name} no longer accepts this key. Replace it with a new one.`
     ) : (
@@ -87,13 +110,15 @@ function StatusLine({ view }: { view: AiKeyView }) {
 function KeyRow({
   provider,
   view,
-  optional,
+  badge,
   description,
+  agentsCanRun,
 }: {
   provider: AiKeyProvider
   view?: AiKeyView
-  optional?: boolean
+  badge: 'Recommended' | 'Optional'
   description: React.ReactNode
+  agentsCanRun: boolean
 }) {
   const meta = PROVIDERS[provider]
   const [editing, setEditing] = useState(!view)
@@ -127,9 +152,7 @@ function KeyRow({
           <Label htmlFor={`ai-key-${provider}`} className='font-medium'>
             {meta.name} key
           </Label>
-          <Badge variant='secondary'>
-            {optional ? 'Optional' : 'Required'}
-          </Badge>
+          <Badge variant='secondary'>{badge}</Badge>
         </div>
         <a
           href={meta.createUrl}
@@ -178,24 +201,22 @@ function KeyRow({
               >
                 Replace
               </Button>
-              {optional && (
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='ghost'
-                  disabled={busy}
-                  onClick={() => {
-                    save.reset()
-                    recheck.reset()
-                    remove.mutate(provider)
-                  }}
-                >
-                  Remove
-                </Button>
-              )}
+              <Button
+                type='button'
+                size='sm'
+                variant='ghost'
+                disabled={busy}
+                onClick={() => {
+                  save.reset()
+                  recheck.reset()
+                  remove.mutate(provider)
+                }}
+              >
+                Remove
+              </Button>
             </div>
           </div>
-          <StatusLine view={view} />
+          <StatusLine view={view} agentsCanRun={agentsCanRun} />
         </div>
       ) : (
         <form onSubmit={submit} className='flex flex-col gap-2 sm:flex-row'>
@@ -249,8 +270,9 @@ function KeyRow({
 
 /**
  * The account's own AI keys, for plans that run on them (AppSumo licenses).
- * OpenRouter is the one everything needs; OpenAI is an optional extra that
- * GPT models and images use directly when it is there.
+ * Either key runs the agents. OpenRouter is recommended: it serves every model
+ * the agents were tuned on. OpenAI works alone, with GPT standing in for the
+ * rest; next to OpenRouter it runs GPT models and images directly.
  */
 export function AiKeysForm() {
   const { data: keys, isLoading, error } = useAiKeysQuery(true)
@@ -272,8 +294,10 @@ export function AiKeysForm() {
     )
   }
 
-  const openRouter = keys?.find((k) => k.provider === 'openrouter')
-  const openAi = keys?.find((k) => k.provider === 'openai')
+  const openRouter = aiKeyOf(keys, 'openrouter')
+  const openAi = aiKeyOf(keys, 'openai')
+  const agentsCanRun = aiKeyReadiness(keys).canRun
+  const onOpenAiAlone = !openRouter && isUsableAiKeyStatus(openAi?.status)
 
   return (
     <div className='space-y-4'>
@@ -283,6 +307,8 @@ export function AiKeysForm() {
         key={`openrouter-${openRouter?.last4 ?? 'none'}`}
         provider='openrouter'
         view={openRouter}
+        badge='Recommended'
+        agentsCanRun={agentsCanRun}
         description='One OpenRouter key covers every model the agents use. Add a few dollars of credit to it; at typical use an account costs a few dollars a month.'
       />
       {openAi || showOpenAi ? (
@@ -290,8 +316,9 @@ export function AiKeysForm() {
           key={`openai-${openAi?.last4 ?? 'none'}`}
           provider='openai'
           view={openAi}
-          optional
-          description='With an OpenAI key too, GPT models and images run on OpenAI directly. Everything else stays on OpenRouter.'
+          badge='Optional'
+          agentsCanRun={agentsCanRun}
+          description='Your agents can run on an OpenAI key alone. With an OpenRouter key as well, GPT models and images run on OpenAI directly and everything else on OpenRouter.'
         />
       ) : (
         <button
@@ -299,8 +326,17 @@ export function AiKeysForm() {
           className='text-muted-foreground hover:text-foreground text-sm underline underline-offset-2'
           onClick={() => setShowOpenAi(true)}
         >
-          I also have an OpenAI key
+          Use an OpenAI key
         </button>
+      )}
+      {onOpenAiAlone && (
+        <p className='text-muted-foreground flex items-start gap-1.5 text-sm'>
+          <Info className='mt-0.5 size-4 shrink-0' />
+          <span>
+            Your agents run on your OpenAI key. Add an OpenRouter key as well
+            for the models they were tuned on.
+          </span>
+        </p>
       )}
     </div>
   )
