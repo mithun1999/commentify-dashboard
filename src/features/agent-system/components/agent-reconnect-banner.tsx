@@ -22,6 +22,11 @@ import {
   useLinkProfile,
   useLinkTwitterProfile,
 } from '@/features/users/query/profile.query'
+import {
+  hasXSession,
+  isDifferentXAccount,
+  xAccountLabel,
+} from '@/features/users/utils/x-account'
 import { ProfileStatusEnum } from '@/features/users/enum/profile.enum'
 import type { IProfile } from '@/features/users/interface/profile.interface'
 
@@ -67,19 +72,16 @@ export function AgentReconnectBanner({ profile }: { profile: IProfile }) {
     if (isTwitter) {
       try {
         const details = await getTwitterProfileDetailsFromExtension()
-        if (!details?.screenName) {
+        if (!hasXSession(details)) {
           setState({ kind: 'idle' })
           window.open('https://x.com', '_blank')
           return
         }
-        if (
-          profile.screenName &&
-          details.screenName !== profile.screenName
-        ) {
+        if (isDifferentXAccount(details, profile)) {
           setState({
             kind: 'mismatch',
-            extensionName: `@${details.screenName}`,
-            agentName: `@${profile.screenName}`,
+            extensionName: xAccountLabel(details),
+            agentName: xAccountLabel(profile),
           })
           return
         }

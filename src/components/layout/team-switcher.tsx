@@ -29,6 +29,7 @@ import { useGetUserQuery } from '@/features/auth/query/user.query'
 import { DisconnectAccountDialog } from '@/features/users/components/disconnect-account-dialog'
 import { ProfileStatusEnum } from '@/features/users/enum/profile.enum'
 import { IProfile } from '@/features/users/interface/profile.interface'
+import { xAccountLabel } from '@/features/users/utils/x-account'
 import {
   useGetAllProfileQuery,
   useLinkProfile,
@@ -128,7 +129,9 @@ export function TeamSwitcher() {
                       {activeProfile.firstName} {activeProfile.lastName}
                     </span>
                     <span className='truncate text-xs'>
-                      @{activeProfile.platform === 'twitter' ? activeProfile.screenName : activeProfile.publicIdentifier}
+                      {activeProfile.platform === 'twitter'
+                        ? xAccountLabel(activeProfile)
+                        : `@${activeProfile.publicIdentifier}`}
                     </span>
                   </div>
                 </>
@@ -159,8 +162,8 @@ export function TeamSwitcher() {
                 </div>
                 <div className='flex-1'>
                   <div className='font-medium'>
-                    {profile.platform === 'twitter' && profile.screenName
-                      ? `@${profile.screenName}`
+                    {profile.platform === 'twitter'
+                      ? xAccountLabel(profile)
                       : `${profile.firstName} ${profile.lastName}`}
                   </div>
                   <div className={`text-xs ${getStatusColor(profile.status)}`}>

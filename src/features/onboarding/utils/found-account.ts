@@ -1,4 +1,5 @@
 import type { ITwitterProfileFromExtension } from '@/features/twitter-commenting/utils/extension'
+import { xAccountLabel } from '@/features/users/utils/x-account'
 import type { IProfileResponseFromExtension } from '@/features/users/interface/profile.interface'
 
 export type FoundAccount =
@@ -26,7 +27,7 @@ export function describeFoundAccount(account: FoundAccount): FoundAccountView {
     .trim()
 
   if (account._platform === 'twitter') {
-    const name = account.displayName?.trim() || fullName || 'X account'
+    const name = account.displayName?.trim() || fullName || xAccountLabel(account)
     const screenName = account.screenName?.trim()
     return {
       name,

@@ -1,5 +1,6 @@
 'use client'
 
+import { hasXSession } from '@/features/users/utils/x-account'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Info, Loader2, UserX } from 'lucide-react'
@@ -205,7 +206,7 @@ export function LinkedInStep() {
   const collectTwitterInfo = useCallback(async () => {
     try {
       const details = await getTwitterProfileDetailsFromExtension()
-      if (!details?.authToken) return null
+      if (!hasXSession(details)) return null
       return details
     } catch {
       return null

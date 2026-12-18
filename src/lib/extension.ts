@@ -407,7 +407,8 @@ export interface ITwitterProfileFromExtension {
   cookieDump: Record<string, unknown>[]
   queryIds?: Record<string, string>
   twitterUserId: string
-  screenName: string
+  /** Blank when the extension could not read it from X; see `hasXSession`. */
+  screenName?: string
   displayName: string
   firstName: string
   lastName: string

@@ -33,6 +33,7 @@ import {
   useLinkTwitterProfile,
 } from '@/features/users/query/profile.query'
 import { useActivateAgentType } from '@/features/post-generator/query/post-generator.query'
+import { hasXSession, xAccountLabel } from '@/features/users/utils/x-account'
 import { getTwitterProfileDetailsFromExtension } from '@/features/twitter-commenting/utils/extension'
 
 interface AddAgentDialogProps {
@@ -181,7 +182,7 @@ export function AddAgentDialog({
           return
         }
         const details = await getTwitterProfileDetailsFromExtension()
-        if (!details?.authToken) {
+        if (!hasXSession(details)) {
           toast.error('Please log in to X.com first, then try again.')
           window.open('https://x.com', '_blank')
           return
@@ -269,8 +270,8 @@ export function AddAgentDialog({
               {existingProfiles.map((profile) => {
                 const isSelected = selectedProfileId === profile._id
                 const displayName =
-                  platform === 'twitter' && profile.screenName
-                    ? `@${profile.screenName}`
+                  platform === 'twitter'
+                    ? xAccountLabel(profile)
                     : `${profile.firstName} ${profile.lastName}`
 
                 return (

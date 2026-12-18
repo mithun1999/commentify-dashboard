@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
+import { xAccountLabel } from '@/features/users/utils/x-account'
 import type { IProfile } from '@/features/users/interface/profile.interface'
 import type { AgentMode, DerivedAgent, Platform } from '../types/agent.types'
 
@@ -33,8 +34,8 @@ export function deriveAgentFromProfile(profile: IProfile, overrideType?: string)
     type: agentType,
     profileId: profile._id,
     profileName:
-      platform === 'twitter' && profile.screenName
-        ? `@${profile.screenName}`
+      platform === 'twitter'
+        ? xAccountLabel(profile)
         : `${profile.firstName} ${profile.lastName}`,
     platform,
     agentMode,

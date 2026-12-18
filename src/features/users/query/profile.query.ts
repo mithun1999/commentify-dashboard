@@ -47,6 +47,11 @@ import {
   IProfileResponseFromExtension,
 } from '../interface/profile.interface'
 import type { ITwitterProfileFromExtension } from '@/features/twitter-commenting/utils/extension'
+import {
+  hasXSession,
+  toXLinkPayload,
+  xAccountLabel,
+} from '@/features/users/utils/x-account'
 
 export enum ProfileQueryEnum {
   GET_ALL_PROFILE = 'get-all-profile',
@@ -159,8 +164,8 @@ export const useDisconnectProfile = ({
       )
 
       const label =
-        profile.platform === 'twitter' && profile.screenName
-          ? `@${profile.screenName}`
+        profile.platform === 'twitter'
+          ? xAccountLabel(profile)
           : `${profile.firstName} ${profile.lastName}`.trim()
       toast.success(
         result.cleanupStatus === 'complete'
@@ -484,12 +489,18 @@ export const useLinkTwitterProfile = (
     profileData: ITwitterProfileFromExtension,
     options: { reconnect?: boolean } = {}
   ): Promise<ILinkProfileResponse | undefined> => {
-    if (!profileData?.screenName) {
+    if (!hasXSession(profileData)) {
       toast.error('Please log in to X.com first to continue')
       window.open('https://x.com', '_blank')
       return undefined
     }
-    return runLink({ ...profileData, reconnect: options.reconnect })
+    const profiles = queryClient.getQueryData<IProfile[]>([
+      ProfileQueryEnum.GET_ALL_PROFILE,
+    ])
+    return runLink({
+      ...toXLinkPayload(profileData, profiles),
+      reconnect: options.reconnect,
+    })
   }
 
   return {
