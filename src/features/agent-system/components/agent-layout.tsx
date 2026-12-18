@@ -1,6 +1,11 @@
 import { type ReactNode, useMemo } from 'react'
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { IconArrowLeft, IconClock, IconLock } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconClock,
+  IconLock,
+} from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -16,8 +21,14 @@ import ProfileListError from '@/components/profile-list-error'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { getReadableErrorMessage } from '@/lib/connection-recovery'
 import { useCurrentAgent } from '../hooks/use-current-agent'
+import { useGetAgentRunStatus } from '../query/agent-run.query'
 import { hasLivePlanTier, isPostingAgentSlug } from '../registry'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
+import { useAiKeysQuery } from '@/features/ai-keys/query/ai-keys.query'
+import {
+  lastRunAiKeyMessage,
+  lastRunAiKeyProblem,
+} from '@/features/ai-keys/utils/ai-key-readiness'
 import { ProfileStatusEnum } from '@/features/users/enum/profile.enum'
 import { AgentPauseButton } from './agent-pause-button'
 import { AgentReconnectBanner } from './agent-reconnect-banner'
@@ -116,6 +127,20 @@ export function AgentLayout({ children }: { children: ReactNode }) {
   const { data: onboardingStatus, isLoading: isLoadingOnboarding } =
     useOnboardingStatus(isPostingAgent ? agent?.profileId : undefined)
   const onboardingComplete = !isPostingAgent || onboardingStatus?.completed
+
+  // A scheduled run that could not start on the account's own AI keys only
+  // shows as a failed run, so say so by the next run time. Only accounts on
+  // their own keys can have one. Same queries as the AI key banner and the
+  // run status card, so neither is fetched twice.
+  const ownAiKeys = Boolean(user?.aiKeyRequired)
+  const { data: aiKeys, isSuccess: aiKeysLoaded } = useAiKeysQuery(ownAiKeys)
+  const { data: latestRun } = useGetAgentRunStatus(
+    ownAiKeys && !isPostingAgent ? agent?.profileId : undefined,
+    agent?.platform
+  )
+  const lastRunKeyProblem = aiKeysLoaded
+    ? lastRunAiKeyProblem(latestRun, aiKeys)
+    : null
 
   if (!agent || !agentTypeDef) {
     return (
@@ -288,6 +313,15 @@ export function AgentLayout({ children }: { children: ReactNode }) {
               <IconClock className='size-3.5' />
               Next run {nextRunLabel}
             </span>
+          )}
+          {lastRunKeyProblem && (
+            <Link
+              to='/ai-keys'
+              className='flex items-center gap-1 text-xs font-medium text-amber-700 underline-offset-2 hover:underline dark:text-amber-400'
+            >
+              <IconAlertTriangle className='size-3.5 shrink-0' />
+              {lastRunAiKeyMessage(lastRunKeyProblem)}
+            </Link>
           )}
         </div>
         <div className='ml-auto flex items-center space-x-4'>

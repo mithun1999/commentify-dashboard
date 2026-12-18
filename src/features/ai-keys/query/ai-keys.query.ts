@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   type AiKeyProvider,
-  type AiKeyView,
   listAiKeys,
   recheckAiKey,
   removeAiKey,
@@ -47,13 +46,3 @@ export const useRecheckAiKey = () =>
 
 export const useRemoveAiKey = () =>
   useKeyMutation((provider: AiKeyProvider) => removeAiKey(provider))
-
-/** The key everything runs on. Without a working one, no agent can run. */
-export function openRouterKeyOf(keys?: AiKeyView[]): AiKeyView | undefined {
-  return keys?.find((k) => k.provider === 'openrouter')
-}
-
-/** True when the agents can run: an OpenRouter key that works and has credit. */
-export function hasWorkingOpenRouterKey(keys?: AiKeyView[]): boolean {
-  return openRouterKeyOf(keys)?.status === 'valid'
-}
