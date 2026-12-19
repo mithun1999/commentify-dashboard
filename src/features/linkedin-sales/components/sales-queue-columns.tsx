@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { WaitingForAiKeyBadge } from '@/features/ai-keys/components/waiting-for-ai-key-badge'
 import { DataTableColumnHeader } from '@/features/history/components/data-table-column-header'
 import { DataTableRowActions } from '@/features/history/components/data-table-row-actions'
 import type { IPost, IntentSignal, PitchFit } from '@/features/history/interface/post.interface'
@@ -170,9 +171,12 @@ export function getSalesPostColumns(_status: 'pending' | 'completed') {
       ),
       accessorFn: (row) => row.comment?.content ?? '',
       cell: ({ row }) => (
-        <span className='line-clamp-2 max-w-[24rem] break-words'>
-          {row.original.comment?.content ?? '--'}
-        </span>
+        <div className='max-w-[24rem]'>
+          <WaitingForAiKeyBadge comment={row.original.comment} />
+          <span className='line-clamp-2 break-words'>
+            {row.original.comment?.content ?? '--'}
+          </span>
+        </div>
       ),
     },
     {

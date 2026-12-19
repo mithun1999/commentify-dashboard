@@ -3,6 +3,7 @@ import { ColumnDef } from '@tanstack/react-table'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { ApprovalReasonEnum } from '@/features/agent-system/enum/agent-run.enum'
+import { WaitingForAiKeyBadge } from '@/features/ai-keys/components/waiting-for-ai-key-badge'
 import { IPost } from '../interface/post.interface'
 import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTableRowActions } from './data-table-row-actions'
@@ -87,6 +88,7 @@ export function getPostColumns(_status: 'pending' | 'completed') {
               From your setup
             </Badge>
           )}
+          <WaitingForAiKeyBadge comment={row.original.comment} />
           <span className='line-clamp-2 break-words'>
             {row.original.comment?.content ?? '--'}
           </span>

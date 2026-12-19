@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { ApprovalReasonEnum } from '@/features/agent-system/enum/agent-run.enum'
+import { CommentStatusEnum } from '@/features/history/enum/comment.enum'
 import type { AiKeyProvider, AiKeyStatus, AiKeyView } from '../api/ai-keys.api'
 import {
   aiKeyProblemFromFailureCause,
   aiKeyReadiness,
   isAiKeySetUp,
+  isWaitingForAiKey,
   lastRunAiKeyMessage,
   lastRunAiKeyProblem,
 } from './ai-key-readiness'
@@ -194,5 +197,44 @@ describe('lastRunAiKeyMessage', () => {
     expect(lastRunAiKeyMessage('out_of_credit')).toBe(
       "Last run didn't start: your AI key is out of credit"
     )
+  })
+})
+
+describe('isWaitingForAiKey', () => {
+  const waiting = ApprovalReasonEnum.WAITING_FOR_AI_KEY
+
+  it('is true for a pending comment held for the key', () => {
+    expect(
+      isWaitingForAiKey({
+        status: CommentStatusEnum.PENDING,
+        approvalReason: waiting,
+      })
+    ).toBe(true)
+  })
+
+  it('is false once the comment is scheduled or has gone out', () => {
+    expect(
+      isWaitingForAiKey({
+        status: CommentStatusEnum.SCHEDULED,
+        approvalReason: waiting,
+      })
+    ).toBe(false)
+    expect(
+      isWaitingForAiKey({
+        status: CommentStatusEnum.COMPLETED,
+        approvalReason: waiting,
+      })
+    ).toBe(false)
+  })
+
+  it('is false for any other reason or none', () => {
+    expect(
+      isWaitingForAiKey({
+        status: CommentStatusEnum.PENDING,
+        approvalReason: ApprovalReasonEnum.ONBOARDING_PREVIEW,
+      })
+    ).toBe(false)
+    expect(isWaitingForAiKey({ status: CommentStatusEnum.PENDING })).toBe(false)
+    expect(isWaitingForAiKey(undefined)).toBe(false)
   })
 })

@@ -21,4 +21,10 @@ export enum ApprovalReasonEnum {
    * are safe to show, but not to publish in bulk unread.
    */
   ONBOARDING_PREVIEW = 'onboarding-preview',
+  /**
+   * Due to post while the account, which runs on its own AI key, had none
+   * that works, so it came back to the queue instead of going out. Saving a
+   * working key clears this and sends the recent ones on their own.
+   */
+  WAITING_FOR_AI_KEY = 'waiting-for-ai-key',
 }
