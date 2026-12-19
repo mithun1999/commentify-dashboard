@@ -1,3 +1,6 @@
+import { ApprovalReasonEnum } from '@/features/agent-system/enum/agent-run.enum'
+import { CommentStatusEnum } from '@/features/history/enum/comment.enum'
+import type { IPostComment } from '@/features/history/interface/post.interface'
 import type { AiKeyProvider, AiKeyStatus, AiKeyView } from '../api/ai-keys.api'
 
 /**
@@ -113,4 +116,19 @@ export function lastRunAiKeyMessage(problem: AiKeyProblem): string {
     case 'out_of_credit':
       return "Last run didn't start: your AI key is out of credit"
   }
+}
+
+/**
+ * A queued comment that was due while the account had no working AI key and
+ * came back to the queue instead of going out. Only while it is still
+ * pending: the backend clears the reason once a key is saved, and a comment
+ * that has gone out since has nothing left to wait for.
+ */
+export function isWaitingForAiKey(
+  comment: Pick<IPostComment, 'status' | 'approvalReason'> | null | undefined
+): boolean {
+  return (
+    comment?.approvalReason === ApprovalReasonEnum.WAITING_FOR_AI_KEY &&
+    comment.status === CommentStatusEnum.PENDING
+  )
 }
