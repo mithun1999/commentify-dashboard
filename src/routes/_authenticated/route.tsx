@@ -9,13 +9,13 @@ import {
 import { useAuthStore } from '@/stores/auth.store'
 import { takePostLoginRedirect } from '@/lib/post-login-redirect'
 import { useProfileStore } from '@/stores/profile.store'
-import { cn } from '@/lib/utils'
 import { SearchProvider } from '@/context/search-context'
 import useChatSupport from '@/hooks/useChatSupport'
 import useInitializeLemonSqueezy from '@/hooks/useInitializeLemonSqueezy'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import ConnectProfileCard from '@/components/connect-profile-card'
 import { AppSidebar } from '@/components/layout/app-sidebar'
+import { contentLayoutClassName } from '@/components/layout/content-layout'
 import MainLoader from '@/components/main-loader'
 import ProfileListError from '@/components/profile-list-error'
 import SkipToMain from '@/components/skip-to-main'
@@ -118,18 +118,7 @@ function RouteComponent() {
       <SidebarProvider defaultOpen={defaultOpen}>
         <SkipToMain />
         <AppSidebar />
-        <div
-          id='content'
-          className={cn(
-            'ml-auto w-full max-w-full',
-            'peer-data-[state=collapsed]:w-[calc(100%-var(--sidebar-width-icon)-1rem)]',
-            'peer-data-[state=expanded]:w-[calc(100%-var(--sidebar-width))]',
-            'sm:transition-[width] sm:duration-200 sm:ease-linear',
-            'flex h-svh flex-col',
-            'group-data-[scroll-locked=1]/body:h-svh',
-            'has-[main.fixed-main]:group-data-[scroll-locked=1]/body:h-svh'
-          )}
-        >
+        <div id='content' className={contentLayoutClassName}>
           {user &&
             !trialBannerDismissed &&
             (user.status === UserSubscriptionStatus.PENDING ||

@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "knip": "knip"
+    "knip": "knip",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.61",
@@ -83,6 +84,7 @@
     "@eslint/js": "^9.24.0",
     "@faker-js/faker": "^9.7.0",
     "@hookform/devtools": "^4.4.0",
+    "@playwright/test": "^1.66.1",
     "@tanstack/eslint-plugin-query": "^5.73.3",
     "@tanstack/react-query-devtools": "^5.74.3",
     "@tanstack/router-devtools": "^1.116.0",

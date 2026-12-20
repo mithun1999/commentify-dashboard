@@ -27,3 +27,6 @@ dist-ssr
 
 # Playwright MCP session captures
 .playwright-mcp/
+# Playwright
+/test-results/
+/playwright-report/
