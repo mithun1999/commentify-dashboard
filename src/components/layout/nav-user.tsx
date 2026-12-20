@@ -19,10 +19,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { signOut } from '@/features/auth/utils/auth.util'
-import { useGetUserQuery } from '@/features/auth/query/user.query'
-import type { IUser } from '@/features/auth/interface/user.interface'
 import { getAgentPlanTier } from '@/features/agent-system/registry'
+import { OpenAskMySocialsMenuItem } from '@/features/askmysocials/components/open-askmysocials-item'
+import type { IUser } from '@/features/auth/interface/user.interface'
+import { useGetUserQuery } from '@/features/auth/query/user.query'
+import { signOut } from '@/features/auth/utils/auth.util'
 
 type UpgradeInfo = { label: string; to: '/plans' }
 
@@ -42,12 +43,16 @@ function getUpgradeInfo(user?: IUser): UpgradeInfo | null {
   if (!agents || Object.keys(agents).length === 0) {
     const tier = getAgentPlanTier(user, 'comment')
     if (tier === 'premium') return null
-    return { label: tier === 'pro' ? 'Upgrade to Premium' : 'Upgrade to Pro', to: '/plans' }
+    return {
+      label: tier === 'pro' ? 'Upgrade to Premium' : 'Upgrade to Pro',
+      to: '/plans',
+    }
   }
 
   if (agents.comment && agents.comment.tier !== 'premium') {
     return {
-      label: agents.comment.tier === 'pro' ? 'Upgrade to Premium' : 'Upgrade to Pro',
+      label:
+        agents.comment.tier === 'pro' ? 'Upgrade to Premium' : 'Upgrade to Pro',
       to: '/plans',
     }
   }
@@ -189,6 +194,7 @@ export function NavUser() {
                   Billing
                 </Link>
               </DropdownMenuItem>
+              <OpenAskMySocialsMenuItem />
             </DropdownMenuGroup>
 
             <DropdownMenuSeparator />

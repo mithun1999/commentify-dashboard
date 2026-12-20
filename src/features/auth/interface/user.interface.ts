@@ -39,6 +39,16 @@ export interface IUser {
   /** Every AI call runs on the account's own keys (AppSumo licenses). */
   aiKeyRequired?: boolean
   trialEndsAt?: string | null
+  /**
+   * Which product the account signed up through. Absent on accounts that
+   * predate AskMySocials: those are Commentify accounts.
+   */
+  signupProduct?: 'commentify' | 'askmysocials'
+  /**
+   * When an AskMySocials sign-up agreed to Commentify's terms on the welcome
+   * screen (POST /commentify/join).
+   */
+  commentifyJoinedAt?: string | null
   metadata: {
     onboarding: {
       status: 'not-started' | 'in-progress' | 'completed'

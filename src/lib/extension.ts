@@ -6,6 +6,10 @@ import type { IProfileResponseFromExtension } from '@/features/users/interface/p
  * presence detection, extension-id resolution, and the message helpers
  * every connect/reconnect surface uses. Nothing else in the app should call
  * `chrome.runtime.sendMessage` directly.
+ *
+ * The AskMySocials extension (`envConfig.amsExtensionId`) is probed too, for
+ * detection only: it does not speak the Commentify link messages, so its id
+ * never becomes the one account operations are sent to.
  */
 
 export type ExtensionState =
@@ -35,17 +39,30 @@ export type ExtensionState =
     }
   | { status: 'unsupported-browser' }
 
+export type ExtensionProduct = 'commentify' | 'askmysocials'
+
+export interface AskMySocialsExtension {
+  extensionId: string
+  version?: string
+}
+
 export interface ExtensionDetectionResult {
+  /** A Commentify extension answered: account operations can be sent. */
   installed: boolean
+  /** Always a Commentify extension id. */
   activeExtensionId: string | null
   state: ExtensionState
+  /** The AskMySocials extension, when it answered. Detection only. */
+  askMySocials: AskMySocialsExtension | null
 }
 
 export type ProbeOutcome =
-  | { ok: true; version?: string; legacy: boolean }
+  | { ok: true; version?: string; legacy: boolean; product: ExtensionProduct }
   | { ok: false; reason: 'unreachable' | 'timeout' }
 
 export const GET_EXTENSION_INFO = 'get_extension_info'
+/** The AskMySocials extension's handshake (docs/askmysocials-api.md section 4). */
+export const AMS_PING = 'AMS_PING'
 export const DISCONNECT_PLATFORM_ACCOUNT = 'disconnect_platform_account'
 const GET_PROFILE_DETAILS = 'get_profile_details'
 const LINK_LI_ACCOUNT = 'link_linkedin_account'
@@ -92,8 +109,9 @@ export function describeExtensionState(state: ExtensionState): string {
 
 export function getChromeRuntime(): ChromeRuntimeLike | undefined {
   if (typeof window === 'undefined') return undefined
-  const chromeRef = (window as Window & { chrome?: { runtime?: ChromeRuntimeLike } })
-    .chrome
+  const chromeRef = (
+    window as Window & { chrome?: { runtime?: ChromeRuntimeLike } }
+  ).chrome
   return chromeRef?.runtime
 }
 
@@ -115,21 +133,26 @@ function stateWithoutRuntime(): ExtensionState {
 /**
  * A recognised handshake is the object our handler builds. An older package
  * answers any unknown type with `{ errorCode: 'unknown-message-type' }`,
- * which is a narrow, verified legacy presence signal. Anything else - an
- * arbitrary object, undefined, a string - is not a detection.
+ * which is a narrow, verified legacy presence signal. The AskMySocials
+ * extension answers `AMS_PING` with `{ installed: true, product:
+ * 'askmysocials' }`. Anything else - an arbitrary object, undefined, a
+ * string - is not a detection.
  */
 export function classifyHandshakeResponse(response: unknown): ProbeOutcome {
   if (response && typeof response === 'object') {
     const body = response as Record<string, unknown>
+    const version = typeof body.version === 'string' ? body.version : undefined
+    // Checked first, so an AskMySocials answer is never taken for Commentify.
+    if (body.product === 'askmysocials') {
+      return body.installed === true
+        ? { ok: true, legacy: false, version, product: 'askmysocials' }
+        : { ok: false, reason: 'unreachable' }
+    }
     if (body.commentify === true) {
-      return {
-        ok: true,
-        legacy: false,
-        version: typeof body.version === 'string' ? body.version : undefined,
-      }
+      return { ok: true, legacy: false, version, product: 'commentify' }
     }
     if (body.errorCode === 'unknown-message-type') {
-      return { ok: true, legacy: true }
+      return { ok: true, legacy: true, product: 'commentify' }
     }
   }
   return { ok: false, reason: 'unreachable' }
@@ -138,12 +161,14 @@ export function classifyHandshakeResponse(response: unknown): ProbeOutcome {
 /**
  * One probe of one candidate id. Registers the callback before sending,
  * settles exactly once (late replies after the timeout are ignored), and
- * reads `runtime.lastError` inside the callback as Chrome requires.
+ * reads `runtime.lastError` inside the callback as Chrome requires. Only an
+ * answer from the expected product counts.
  */
 export function probeExtensionOnce(
   extensionId: string,
   runtime: ChromeRuntimeLike,
-  timeoutMs = PROBE_TIMEOUT_MS
+  timeoutMs = PROBE_TIMEOUT_MS,
+  product: ExtensionProduct = 'commentify'
 ): Promise<ProbeOutcome> {
   return new Promise((resolve) => {
     let settled = false
@@ -160,13 +185,18 @@ export function probeExtensionOnce(
     try {
       runtime.sendMessage?.(
         extensionId,
-        { type: GET_EXTENSION_INFO },
+        { type: product === 'askmysocials' ? AMS_PING : GET_EXTENSION_INFO },
         (response: unknown) => {
           if (runtime.lastError) {
             settle({ ok: false, reason: 'unreachable' })
             return
           }
-          settle(classifyHandshakeResponse(response))
+          const outcome = classifyHandshakeResponse(response)
+          settle(
+            outcome.ok && outcome.product !== product
+              ? { ok: false, reason: 'unreachable' }
+              : outcome
+          )
         }
       )
     } catch {
@@ -179,11 +209,12 @@ async function probeWithRetry(
   extensionId: string,
   runtime: ChromeRuntimeLike,
   timeoutMs: number,
-  retries: number
+  retries: number,
+  product: ExtensionProduct = 'commentify'
 ): Promise<ProbeOutcome> {
   let last: ProbeOutcome = { ok: false, reason: 'unreachable' }
   for (let attempt = 0; attempt <= retries; attempt++) {
-    last = await probeExtensionOnce(extensionId, runtime, timeoutMs)
+    last = await probeExtensionOnce(extensionId, runtime, timeoutMs, product)
     if (last.ok) return last
     // "No receiving end" is Chrome telling us nothing is installed under
     // that id; only a silent timeout (cold worker) is worth a second try.
@@ -212,6 +243,7 @@ function probeIcon(extensionId: string): Promise<boolean> {
 
 let cachedExtensionId: string | null = null
 let cachedState: ExtensionState = { status: 'checking' }
+let cachedAskMySocials: AskMySocialsExtension | null = null
 let inFlight: Promise<ExtensionDetectionResult> | null = null
 // Bumped by every detection start and by invalidation, so a probe that was
 // superseded can never write its (older) answer over a newer one.
@@ -220,6 +252,11 @@ let detectionSeq = 0
 export interface DetectExtensionOptions {
   runtime?: ChromeRuntimeLike
   candidateIds?: string[]
+  /**
+   * The AskMySocials extension id to look for. Defaults to
+   * `envConfig.amsExtensionId`, or to none when `candidateIds` is given.
+   */
+  amsExtensionId?: string | null
   timeoutMs?: number
   retries?: number
   /** Skip the icon compatibility probe (tests). */
@@ -229,6 +266,20 @@ export interface DetectExtensionOptions {
 function candidateIds(): string[] {
   const ids = [envConfig.chromeWebStoreExtensionId, envConfig.chromeExtensionId]
   return Array.from(new Set(ids.filter((id): id is string => Boolean(id))))
+}
+
+/** The AskMySocials id to probe, unless it is unset or one of Commentify's. */
+function amsCandidateId(
+  options: DetectExtensionOptions,
+  commentifyIds: string[]
+): string | null {
+  const id =
+    options.amsExtensionId !== undefined
+      ? options.amsExtensionId
+      : options.candidateIds
+        ? null
+        : envConfig.amsExtensionId
+  return id && !commentifyIds.includes(id) ? id : null
 }
 
 /**
@@ -251,18 +302,32 @@ export function detectExtension(
     const timeoutMs = options.timeoutMs ?? PROBE_TIMEOUT_MS
     const retries = options.retries ?? PROBE_RETRIES
 
+    const amsId = amsCandidateId(options, ids)
+
     let state: ExtensionState
     let activeId: string | null = null
+    let askMySocials: AskMySocialsExtension | null = null
 
     if (!runtime || typeof runtime.sendMessage !== 'function') {
       state = stateWithoutRuntime()
     } else {
-      const outcomes = await Promise.all(
-        ids.map((id) => probeWithRetry(id, runtime, timeoutMs, retries))
-      )
+      const [outcomes, amsOutcome] = await Promise.all([
+        Promise.all(
+          ids.map((id) => probeWithRetry(id, runtime, timeoutMs, retries))
+        ),
+        amsId
+          ? probeWithRetry(amsId, runtime, timeoutMs, retries, 'askmysocials')
+          : null,
+      ])
+      if (amsId && amsOutcome?.ok) {
+        askMySocials = { extensionId: amsId, version: amsOutcome.version }
+      }
       const readyIndex = outcomes.findIndex((outcome) => outcome.ok)
       if (readyIndex >= 0) {
-        const outcome = outcomes[readyIndex] as Extract<ProbeOutcome, { ok: true }>
+        const outcome = outcomes[readyIndex] as Extract<
+          ProbeOutcome,
+          { ok: true }
+        >
         activeId = ids[readyIndex]
         state = {
           status: 'ready',
@@ -271,7 +336,9 @@ export function detectExtension(
           legacy: outcome.legacy,
         }
       } else {
-        const reason = outcomes.some((outcome) => !outcome.ok && outcome.reason === 'timeout')
+        const reason = outcomes.some(
+          (outcome) => !outcome.ok && outcome.reason === 'timeout'
+        )
           ? 'timeout'
           : 'unreachable'
         let installedButUnreachable = false
@@ -286,11 +353,13 @@ export function detectExtension(
     if (seq === detectionSeq) {
       cachedExtensionId = activeId
       cachedState = state
+      cachedAskMySocials = askMySocials
     }
     return {
       installed: state.status === 'ready',
       activeExtensionId: activeId,
       state,
+      askMySocials,
     }
   }
 
@@ -303,6 +372,11 @@ export function detectExtension(
 /** Last known state without probing. */
 export function getExtensionState(): ExtensionState {
   return cachedState
+}
+
+/** The AskMySocials extension seen by the last detection, if any. */
+export function getAskMySocialsExtension(): AskMySocialsExtension | null {
+  return cachedAskMySocials
 }
 
 /**
@@ -319,6 +393,7 @@ export function invalidateExtensionId() {
   detectionSeq++
   cachedExtensionId = null
   cachedState = { status: 'checking' }
+  cachedAskMySocials = null
 }
 
 async function requireExtensionId(): Promise<{

@@ -6,6 +6,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth.store'
+import { needsCommentifyWelcome } from '@/lib/askmysocials'
 import {
   isOnboardingPath,
   rememberPostLoginRedirect,
@@ -52,6 +53,8 @@ function RouteComponent() {
     return null
   }
   if (!user && isFetched && !isLoading) return <GeneralError />
+  // useOnboardingRedirect is taking them to the welcome screen first.
+  if (needsCommentifyWelcome(user)) return <MainLoader />
 
   return (
     <OnboardingLayout>

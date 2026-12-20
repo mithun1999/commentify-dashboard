@@ -7,8 +7,10 @@ import {
   useLocation,
 } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth.store'
-import { takePostLoginRedirect } from '@/lib/post-login-redirect'
 import { useProfileStore } from '@/stores/profile.store'
+import { needsCommentifyWelcome } from '@/lib/askmysocials'
+import { getReadableErrorMessage } from '@/lib/connection-recovery'
+import { takePostLoginRedirect } from '@/lib/post-login-redirect'
 import { SearchProvider } from '@/context/search-context'
 import useChatSupport from '@/hooks/useChatSupport'
 import useInitializeLemonSqueezy from '@/hooks/useInitializeLemonSqueezy'
@@ -26,7 +28,6 @@ import { useOnboardingRedirect } from '@/features/auth/hooks/useOnboardingRedire
 import { UserSubscriptionStatus } from '@/features/auth/interface/user.interface'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
 import GeneralError from '@/features/errors/general-error'
-import { getReadableErrorMessage } from '@/lib/connection-recovery'
 import { ReconnectAccountDialog } from '@/features/users/components/reconnect-account-dialog'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 
@@ -112,6 +113,8 @@ function RouteComponent() {
   )
     return <MainLoader />
   if (!user && isFetched && !isLoading) return <GeneralError />
+  // useOnboardingRedirect is taking them to the welcome screen.
+  if (needsCommentifyWelcome(user)) return <MainLoader />
 
   return (
     <SearchProvider>

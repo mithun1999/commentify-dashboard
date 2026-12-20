@@ -94,6 +94,22 @@ export async function updatePassword(password: string) {
   return data?.user
 }
 
+/**
+ * Last step of a sign-in handoff from AskMySocials: trade the one-time token
+ * the backend handed over for this site's own session.
+ */
+export async function verifyMagicLinkTokenHash(tokenHash: string) {
+  const supabase = SupabaseInstance.getSupabase()
+  const { data, error } = await supabase.auth.verifyOtp({
+    type: 'magiclink',
+    token_hash: tokenHash,
+  })
+  if (error || !data.session) {
+    throw new Error(error?.message || 'The sign-in link did not work.')
+  }
+  return data.session
+}
+
 export async function signOut() {
   const supabase = SupabaseInstance.getSupabase()
   Cookies.remove(AuthEnum.AUTH_COOKIE_KEY)

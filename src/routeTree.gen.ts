@@ -11,6 +11,8 @@
 // Import Routes
 
 import { Route as rootRoute } from './routes/__root'
+import { Route as WelcomeImport } from './routes/welcome'
+import { Route as SsoImport } from './routes/sso'
 import { Route as AppsumoImport } from './routes/appsumo'
 import { Route as OnboardingRouteImport } from './routes/onboarding/route'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated/route'
@@ -41,6 +43,7 @@ import { Route as authSignInImport } from './routes/(auth)/sign-in'
 import { Route as authOtpImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthHandoffIndexImport } from './routes/auth/handoff/index'
 import { Route as AuthenticatedUsersIndexImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedPricingIndexImport } from './routes/_authenticated/pricing/index'
 import { Route as AuthenticatedPlansIndexImport } from './routes/_authenticated/plans/index'
@@ -48,6 +51,7 @@ import { Route as AuthenticatedHistoryIndexImport } from './routes/_authenticate
 import { Route as AuthenticatedHelpCenterIndexImport } from './routes/_authenticated/help-center/index'
 import { Route as AuthenticatedCopilotIndexImport } from './routes/_authenticated/copilot/index'
 import { Route as AuthenticatedAiToolsIndexImport } from './routes/_authenticated/ai-tools/index'
+import { Route as AuthHandoffStartImport } from './routes/auth/handoff/start'
 import { Route as AuthenticatedSettingsPostImport } from './routes/_authenticated/settings/post'
 import { Route as AuthenticatedSettingsCommentsImport } from './routes/_authenticated/settings/comments'
 import { Route as AuthenticatedCopilotConversationIdImport } from './routes/_authenticated/copilot/$conversationId'
@@ -62,6 +66,18 @@ import { Route as AuthenticatedAgentsProfileIdAgentTypeCalendarImport } from './
 import { Route as AuthenticatedAgentsProfileIdAgentTypePostPostIdImport } from './routes/_authenticated/agents/$profileId/$agentType/post/$postId'
 
 // Create/Update Routes
+
+const WelcomeRoute = WelcomeImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const SsoRoute = SsoImport.update({
+  id: '/sso',
+  path: '/sso',
+  getParentRoute: () => rootRoute,
+} as any)
 
 const AppsumoRoute = AppsumoImport.update({
   id: '/appsumo',
@@ -245,6 +261,12 @@ const AuthenticatedSettingsRouteRoute = AuthenticatedSettingsRouteImport.update(
   } as any,
 )
 
+const AuthHandoffIndexRoute = AuthHandoffIndexImport.update({
+  id: '/auth/handoff/',
+  path: '/auth/handoff/',
+  getParentRoute: () => rootRoute,
+} as any)
+
 const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexImport.update({
   id: '/users/',
   path: '/users/',
@@ -286,6 +308,12 @@ const AuthenticatedAiToolsIndexRoute = AuthenticatedAiToolsIndexImport.update({
   id: '/ai-tools/',
   path: '/ai-tools/',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+
+const AuthHandoffStartRoute = AuthHandoffStartImport.update({
+  id: '/auth/handoff/start',
+  path: '/auth/handoff/start',
+  getParentRoute: () => rootRoute,
 } as any)
 
 const AuthenticatedSettingsPostRoute = AuthenticatedSettingsPostImport.update({
@@ -394,6 +422,20 @@ declare module '@tanstack/react-router' {
       path: '/appsumo'
       fullPath: '/appsumo'
       preLoaderRoute: typeof AppsumoImport
+      parentRoute: typeof rootRoute
+    }
+    '/sso': {
+      id: '/sso'
+      path: '/sso'
+      fullPath: '/sso'
+      preLoaderRoute: typeof SsoImport
+      parentRoute: typeof rootRoute
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeImport
       parentRoute: typeof rootRoute
     }
     '/_authenticated/settings': {
@@ -606,6 +648,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsPostImport
       parentRoute: typeof AuthenticatedSettingsRouteImport
     }
+    '/auth/handoff/start': {
+      id: '/auth/handoff/start'
+      path: '/auth/handoff/start'
+      fullPath: '/auth/handoff/start'
+      preLoaderRoute: typeof AuthHandoffStartImport
+      parentRoute: typeof rootRoute
+    }
     '/_authenticated/ai-tools/': {
       id: '/_authenticated/ai-tools/'
       path: '/ai-tools'
@@ -654,6 +703,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/users'
       preLoaderRoute: typeof AuthenticatedUsersIndexImport
       parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/auth/handoff/': {
+      id: '/auth/handoff/'
+      path: '/auth/handoff'
+      fullPath: '/auth/handoff'
+      preLoaderRoute: typeof AuthHandoffIndexImport
+      parentRoute: typeof rootRoute
     }
     '/_authenticated/agents/$profileId/$agentType': {
       id: '/_authenticated/agents/$profileId/$agentType'
@@ -848,6 +904,8 @@ export interface FileRoutesByFullPath {
   '': typeof AuthenticatedRouteRouteWithChildren
   '/onboarding': typeof OnboardingRouteRouteWithChildren
   '/appsumo': typeof AppsumoRoute
+  '/sso': typeof SsoRoute
+  '/welcome': typeof WelcomeRoute
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
@@ -878,6 +936,7 @@ export interface FileRoutesByFullPath {
   '/copilot/$conversationId': typeof AuthenticatedCopilotConversationIdRoute
   '/settings/comments': typeof AuthenticatedSettingsCommentsRoute
   '/settings/post': typeof AuthenticatedSettingsPostRoute
+  '/auth/handoff/start': typeof AuthHandoffStartRoute
   '/ai-tools': typeof AuthenticatedAiToolsIndexRoute
   '/copilot': typeof AuthenticatedCopilotIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
@@ -885,6 +944,7 @@ export interface FileRoutesByFullPath {
   '/plans': typeof AuthenticatedPlansIndexRoute
   '/pricing': typeof AuthenticatedPricingIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/auth/handoff': typeof AuthHandoffIndexRoute
   '/agents/$profileId/$agentType': typeof AuthenticatedAgentsProfileIdAgentTypeRouteRouteWithChildren
   '/agents/$profileId/$agentType/calendar': typeof AuthenticatedAgentsProfileIdAgentTypeCalendarRoute
   '/agents/$profileId/$agentType/history': typeof AuthenticatedAgentsProfileIdAgentTypeHistoryRoute
@@ -898,6 +958,8 @@ export interface FileRoutesByFullPath {
 
 export interface FileRoutesByTo {
   '/appsumo': typeof AppsumoRoute
+  '/sso': typeof SsoRoute
+  '/welcome': typeof WelcomeRoute
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
@@ -928,6 +990,7 @@ export interface FileRoutesByTo {
   '/copilot/$conversationId': typeof AuthenticatedCopilotConversationIdRoute
   '/settings/comments': typeof AuthenticatedSettingsCommentsRoute
   '/settings/post': typeof AuthenticatedSettingsPostRoute
+  '/auth/handoff/start': typeof AuthHandoffStartRoute
   '/ai-tools': typeof AuthenticatedAiToolsIndexRoute
   '/copilot': typeof AuthenticatedCopilotIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
@@ -935,6 +998,7 @@ export interface FileRoutesByTo {
   '/plans': typeof AuthenticatedPlansIndexRoute
   '/pricing': typeof AuthenticatedPricingIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/auth/handoff': typeof AuthHandoffIndexRoute
   '/agents/$profileId/$agentType': typeof AuthenticatedAgentsProfileIdAgentTypeRouteRouteWithChildren
   '/agents/$profileId/$agentType/calendar': typeof AuthenticatedAgentsProfileIdAgentTypeCalendarRoute
   '/agents/$profileId/$agentType/history': typeof AuthenticatedAgentsProfileIdAgentTypeHistoryRoute
@@ -951,6 +1015,8 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/onboarding': typeof OnboardingRouteRouteWithChildren
   '/appsumo': typeof AppsumoRoute
+  '/sso': typeof SsoRoute
+  '/welcome': typeof WelcomeRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/otp': typeof authOtpRoute
@@ -981,6 +1047,7 @@ export interface FileRoutesById {
   '/_authenticated/copilot/$conversationId': typeof AuthenticatedCopilotConversationIdRoute
   '/_authenticated/settings/comments': typeof AuthenticatedSettingsCommentsRoute
   '/_authenticated/settings/post': typeof AuthenticatedSettingsPostRoute
+  '/auth/handoff/start': typeof AuthHandoffStartRoute
   '/_authenticated/ai-tools/': typeof AuthenticatedAiToolsIndexRoute
   '/_authenticated/copilot/': typeof AuthenticatedCopilotIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
@@ -988,6 +1055,7 @@ export interface FileRoutesById {
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
   '/_authenticated/pricing/': typeof AuthenticatedPricingIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/auth/handoff/': typeof AuthHandoffIndexRoute
   '/_authenticated/agents/$profileId/$agentType': typeof AuthenticatedAgentsProfileIdAgentTypeRouteRouteWithChildren
   '/_authenticated/agents/$profileId/$agentType/calendar': typeof AuthenticatedAgentsProfileIdAgentTypeCalendarRoute
   '/_authenticated/agents/$profileId/$agentType/history': typeof AuthenticatedAgentsProfileIdAgentTypeHistoryRoute
@@ -1005,6 +1073,8 @@ export interface FileRouteTypes {
     | ''
     | '/onboarding'
     | '/appsumo'
+    | '/sso'
+    | '/welcome'
     | '/settings'
     | '/forgot-password'
     | '/otp'
@@ -1035,6 +1105,7 @@ export interface FileRouteTypes {
     | '/copilot/$conversationId'
     | '/settings/comments'
     | '/settings/post'
+    | '/auth/handoff/start'
     | '/ai-tools'
     | '/copilot'
     | '/help-center'
@@ -1042,6 +1113,7 @@ export interface FileRouteTypes {
     | '/plans'
     | '/pricing'
     | '/users'
+    | '/auth/handoff'
     | '/agents/$profileId/$agentType'
     | '/agents/$profileId/$agentType/calendar'
     | '/agents/$profileId/$agentType/history'
@@ -1054,6 +1126,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/appsumo'
+    | '/sso'
+    | '/welcome'
     | '/settings'
     | '/forgot-password'
     | '/otp'
@@ -1084,6 +1158,7 @@ export interface FileRouteTypes {
     | '/copilot/$conversationId'
     | '/settings/comments'
     | '/settings/post'
+    | '/auth/handoff/start'
     | '/ai-tools'
     | '/copilot'
     | '/help-center'
@@ -1091,6 +1166,7 @@ export interface FileRouteTypes {
     | '/plans'
     | '/pricing'
     | '/users'
+    | '/auth/handoff'
     | '/agents/$profileId/$agentType'
     | '/agents/$profileId/$agentType/calendar'
     | '/agents/$profileId/$agentType/history'
@@ -1105,6 +1181,8 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/onboarding'
     | '/appsumo'
+    | '/sso'
+    | '/welcome'
     | '/_authenticated/settings'
     | '/(auth)/forgot-password'
     | '/(auth)/otp'
@@ -1135,6 +1213,7 @@ export interface FileRouteTypes {
     | '/_authenticated/copilot/$conversationId'
     | '/_authenticated/settings/comments'
     | '/_authenticated/settings/post'
+    | '/auth/handoff/start'
     | '/_authenticated/ai-tools/'
     | '/_authenticated/copilot/'
     | '/_authenticated/help-center/'
@@ -1142,6 +1221,7 @@ export interface FileRouteTypes {
     | '/_authenticated/plans/'
     | '/_authenticated/pricing/'
     | '/_authenticated/users/'
+    | '/auth/handoff/'
     | '/_authenticated/agents/$profileId/$agentType'
     | '/_authenticated/agents/$profileId/$agentType/calendar'
     | '/_authenticated/agents/$profileId/$agentType/history'
@@ -1158,6 +1238,8 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   OnboardingRouteRoute: typeof OnboardingRouteRouteWithChildren
   AppsumoRoute: typeof AppsumoRoute
+  SsoRoute: typeof SsoRoute
+  WelcomeRoute: typeof WelcomeRoute
   authForgotPasswordRoute: typeof authForgotPasswordRoute
   authOtpRoute: typeof authOtpRoute
   authSignInRoute: typeof authSignInRoute
@@ -1170,12 +1252,16 @@ export interface RootRouteChildren {
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
   OauthConsentRoute: typeof OauthConsentRoute
+  AuthHandoffStartRoute: typeof AuthHandoffStartRoute
+  AuthHandoffIndexRoute: typeof AuthHandoffIndexRoute
 }
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   OnboardingRouteRoute: OnboardingRouteRouteWithChildren,
   AppsumoRoute: AppsumoRoute,
+  SsoRoute: SsoRoute,
+  WelcomeRoute: WelcomeRoute,
   authForgotPasswordRoute: authForgotPasswordRoute,
   authOtpRoute: authOtpRoute,
   authSignInRoute: authSignInRoute,
@@ -1188,6 +1274,8 @@ const rootRouteChildren: RootRouteChildren = {
   errors500Route: errors500Route,
   errors503Route: errors503Route,
   OauthConsentRoute: OauthConsentRoute,
+  AuthHandoffStartRoute: AuthHandoffStartRoute,
+  AuthHandoffIndexRoute: AuthHandoffIndexRoute,
 }
 
 export const routeTree = rootRoute
@@ -1203,6 +1291,8 @@ export const routeTree = rootRoute
         "/_authenticated",
         "/onboarding",
         "/appsumo",
+        "/sso",
+        "/welcome",
         "/(auth)/forgot-password",
         "/(auth)/otp",
         "/(auth)/sign-in",
@@ -1214,7 +1304,9 @@ export const routeTree = rootRoute
         "/(errors)/404",
         "/(errors)/500",
         "/(errors)/503",
-        "/oauth/consent"
+        "/oauth/consent",
+        "/auth/handoff/start",
+        "/auth/handoff/"
       ]
     },
     "/_authenticated": {
@@ -1253,6 +1345,12 @@ export const routeTree = rootRoute
     },
     "/appsumo": {
       "filePath": "appsumo.tsx"
+    },
+    "/sso": {
+      "filePath": "sso.tsx"
+    },
+    "/welcome": {
+      "filePath": "welcome.tsx"
     },
     "/_authenticated/settings": {
       "filePath": "_authenticated/settings/route.tsx",
@@ -1366,6 +1464,9 @@ export const routeTree = rootRoute
       "filePath": "_authenticated/settings/post.tsx",
       "parent": "/_authenticated/settings"
     },
+    "/auth/handoff/start": {
+      "filePath": "auth/handoff/start.tsx"
+    },
     "/_authenticated/ai-tools/": {
       "filePath": "_authenticated/ai-tools/index.tsx",
       "parent": "/_authenticated"
@@ -1393,6 +1494,9 @@ export const routeTree = rootRoute
     "/_authenticated/users/": {
       "filePath": "_authenticated/users/index.tsx",
       "parent": "/_authenticated"
+    },
+    "/auth/handoff/": {
+      "filePath": "auth/handoff/index.tsx"
     },
     "/_authenticated/agents/$profileId/$agentType": {
       "filePath": "_authenticated/agents/$profileId/$agentType/route.tsx",

@@ -14,6 +14,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { OpenAskMySocialsMenuItem } from '@/features/askmysocials/components/open-askmysocials-item'
 import { signOut } from '@/features/auth/utils/auth.util'
 
 export function ProfileDropdown() {
@@ -95,6 +96,7 @@ export function ProfileDropdown() {
               <DropdownMenuShortcut>⌘B</DropdownMenuShortcut>
             </Link>
           </DropdownMenuItem>
+          <OpenAskMySocialsMenuItem />
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem

@@ -1,3 +1,6 @@
+import logoBlack from '@/assets/images/logo-black.svg'
+import logoWhite from '@/assets/images/logo.svg'
+import { useTheme } from '@/context/theme-context'
 import {
   Sidebar,
   SidebarContent,
@@ -8,14 +11,12 @@ import {
 import { NavAgents } from '@/components/layout/nav-agents'
 import { NavGroup } from '@/components/layout/nav-group'
 import { NavUser } from '@/components/layout/nav-user'
-import { useTheme } from '@/context/theme-context'
 import { canUseMcp } from '@/features/ai-tools/plan'
+import { AskMySocialsCard } from '@/features/askmysocials/components/askmysocials-card'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
-import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 import { CopilotLauncher } from '@/features/copilot/components/copilot-launcher'
+import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 import { sidebarData } from './data/sidebar-data'
-import logoWhite from '@/assets/images/logo.svg'
-import logoBlack from '@/assets/images/logo-black.svg'
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { theme } = useTheme()
@@ -74,6 +75,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavGroup key={index} {...props} />
       ))}
       <SidebarFooter>
+        <AskMySocialsCard />
         <CopilotLauncher />
         <NavUser />
       </SidebarFooter>

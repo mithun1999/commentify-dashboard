@@ -6,12 +6,21 @@ import {
 } from '@/features/auth/utils/auth.util'
 import { envConfig } from '../config/env.config'
 
+/**
+ * Which product the request comes from. The backend serves Commentify and
+ * AskMySocials, and treats a missing header as Commentify
+ * (docs/askmysocials-api.md, Conventions).
+ */
+const productHeaders = { 'X-Product': 'commentify' }
+
 export const axiosInstance = axios.create({
   baseURL: envConfig.apiUrl,
+  headers: productHeaders,
 })
 
 export const axiosInstanceWithoutToken = axios.create({
   baseURL: envConfig.apiUrl,
+  headers: productHeaders,
 })
 
 type AuthRetryConfig = InternalAxiosRequestConfig & { authRetried?: boolean }

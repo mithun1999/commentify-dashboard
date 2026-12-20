@@ -19,6 +19,16 @@ export const envConfig = {
   chromeWebStoreExtensionId:
     (import.meta.env.VITE_CHROME_WEB_STORE_EXTENSION_ID as string) ||
     'enhioaodkkahloldlojahcipgiglehib',
+  /**
+   * The AskMySocials Chrome extension (docs/askmysocials-plan.md section 12).
+   * Detection only: account linking still goes through a Commentify
+   * extension id. Empty until it is published.
+   */
+  amsExtensionId: (import.meta.env.VITE_AMS_EXTENSION_ID as string) || '',
+  /** The AskMySocials app, for the sign-in handoff between the two products. */
+  askmysocialsAppUrl:
+    (import.meta.env.VITE_ASKMYSOCIALS_APP_URL as string) ||
+    'http://localhost:5174',
   chromeWebStoreUrl:
     (import.meta.env.VITE_CHROME_WEB_STORE_URL as string) ||
     'https://chromewebstore.google.com/detail/commenting-assistant-ai-r/enhioaodkkahloldlojahcipgiglehib',

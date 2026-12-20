@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate, useLocation } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useOnboardingStore } from '@/stores/onboarding.store'
+import { needsCommentifyWelcome } from '@/lib/askmysocials'
 import { pendingClaimFor } from '@/features/appsumo/claim'
 import {
   isAgentControlPath,
@@ -37,6 +38,12 @@ export const useOnboardingRedirect = () => {
 
   useEffect(() => {
     if (!isFetched || isLoading || !user) return
+    // Someone who signed up through AskMySocials agrees to Commentify's terms
+    // before anything else here, setup included.
+    if (needsCommentifyWelcome(user)) {
+      navigate({ to: '/welcome', replace: true })
+      return
+    }
     // A license redeemed from AppSumo before signing in is linked on its own
     // page, wherever sign-in or sign-up dropped the buyer.
     if (pendingClaimFor(sessionUserId)) {
