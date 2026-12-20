@@ -1,7 +1,12 @@
 import { ApprovalReasonEnum } from '@/features/agent-system/enum/agent-run.enum'
 import { CommentStatusEnum } from '@/features/history/enum/comment.enum'
 import type { IPostComment } from '@/features/history/interface/post.interface'
-import type { AiKeyProvider, AiKeyStatus, AiKeyView } from '../api/ai-keys.api'
+import type {
+  AiKeyProvider,
+  AiKeyStatus,
+  AiKeyView,
+  AiStarterView,
+} from '../api/ai-keys.api'
 
 /**
  * When an account on its own AI keys can run its agents, and why not.
@@ -131,4 +136,33 @@ export function isWaitingForAiKey(
     comment?.approvalReason === ApprovalReasonEnum.WAITING_FOR_AI_KEY &&
     comment.status === CommentStatusEnum.PENDING
   )
+}
+
+/**
+ * What the banner tells an account with no key saved, given its starter
+ * allowance: a heads-up while its free comments last, and a stop once they
+ * are spent. Null when the allowance is off, so the banner falls back to
+ * "can't run until you add a key".
+ */
+export function starterBannerMessage(
+  starter: AiStarterView | undefined
+): { tone: 'info' | 'warning'; message: string } | null {
+  if (!starter?.active || starter.limit <= 0) return null
+  const { limit, remaining, waiting } = starter
+  if (remaining > 0) {
+    return {
+      tone: 'info',
+      message: `Your first ${limit} comments are on us: ${remaining} left. Add your AI key so your agents keep going after that.`,
+    }
+  }
+  const queued =
+    waiting === 1
+      ? ' 1 more comment is written and waiting.'
+      : waiting > 1
+        ? ` ${waiting} more comments are written and waiting.`
+        : ''
+  return {
+    tone: 'warning',
+    message: `Your ${limit} free comments are used, so your agents have stopped until you add an AI key.${queued}`,
+  }
 }

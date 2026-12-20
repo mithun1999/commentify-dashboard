@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   type AiKeyProvider,
+  getAiStarter,
   listAiKeys,
   recheckAiKey,
   removeAiKey,
@@ -19,6 +20,19 @@ export const useAiKeysQuery = (enabled: boolean) =>
     enabled,
     refetchOnWindowFocus: false,
     // The screens that read this show their own error state.
+    meta: { suppressGlobalErrorToast: true },
+  })
+
+/**
+ * Under the list's key, so saving or removing a key refreshes it too: the
+ * allowance only applies while no key is saved.
+ */
+export const useAiStarterQuery = (enabled: boolean) =>
+  useQuery({
+    queryKey: [AiKeysQueryEnum.LIST, 'starter'],
+    queryFn: getAiStarter,
+    enabled,
+    refetchOnWindowFocus: false,
     meta: { suppressGlobalErrorToast: true },
   })
 
