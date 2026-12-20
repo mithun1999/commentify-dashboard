@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ApprovalReasonEnum } from '@/features/agent-system/enum/agent-run.enum'
 import { CommentStatusEnum } from '@/features/history/enum/comment.enum'
-import type { AiKeyProvider, AiKeyStatus, AiKeyView } from '../api/ai-keys.api'
+import type {
+  AiKeyProvider,
+  AiKeyStatus,
+  AiKeyView,
+  AiStarterView,
+} from '../api/ai-keys.api'
 import {
   aiKeyProblemFromFailureCause,
   aiKeyReadiness,
@@ -9,6 +14,7 @@ import {
   isWaitingForAiKey,
   lastRunAiKeyMessage,
   lastRunAiKeyProblem,
+  starterBannerMessage,
 } from './ai-key-readiness'
 
 const key = (provider: AiKeyProvider, status: AiKeyStatus): AiKeyView => ({
@@ -236,5 +242,51 @@ describe('isWaitingForAiKey', () => {
     ).toBe(false)
     expect(isWaitingForAiKey({ status: CommentStatusEnum.PENDING })).toBe(false)
     expect(isWaitingForAiKey(undefined)).toBe(false)
+  })
+})
+
+describe('starterBannerMessage', () => {
+  const starter = (over: Partial<AiStarterView> = {}): AiStarterView => ({
+    active: true,
+    limit: 15,
+    used: 3,
+    remaining: 12,
+    waiting: 0,
+    ...over,
+  })
+
+  it('counts the free comments down while they last', () => {
+    expect(starterBannerMessage(starter())).toEqual({
+      tone: 'info',
+      message:
+        'Your first 15 comments are on us: 12 left. Add your AI key so your agents keep going after that.',
+    })
+  })
+
+  it('says the agents stopped once the free comments are used', () => {
+    expect(
+      starterBannerMessage(starter({ used: 15, remaining: 0, waiting: 8 }))
+    ).toEqual({
+      tone: 'warning',
+      message:
+        'Your 15 free comments are used, so your agents have stopped until you add an AI key. 8 more comments are written and waiting.',
+    })
+  })
+
+  it('uses the singular for one waiting comment and says nothing of none', () => {
+    expect(
+      starterBannerMessage(starter({ remaining: 0, waiting: 1 }))?.message
+    ).toMatch(/ 1 more comment is written and waiting\.$/)
+    expect(
+      starterBannerMessage(starter({ remaining: 0, waiting: 0 }))?.message
+    ).toBe(
+      'Your 15 free comments are used, so your agents have stopped until you add an AI key.'
+    )
+  })
+
+  it('has nothing to say when the allowance does not apply', () => {
+    expect(starterBannerMessage(undefined)).toBeNull()
+    expect(starterBannerMessage(starter({ active: false }))).toBeNull()
+    expect(starterBannerMessage(starter({ limit: 0, remaining: 0 }))).toBeNull()
   })
 })

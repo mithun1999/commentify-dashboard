@@ -2,7 +2,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { usePostHog } from 'posthog-js/react'
 import { Button } from '@/components/ui/button'
 import { AiKeysForm } from '@/features/ai-keys/components/ai-keys-form'
-import { useAiKeysQuery } from '@/features/ai-keys/query/ai-keys.query'
+import {
+  useAiKeysQuery,
+  useAiStarterQuery,
+} from '@/features/ai-keys/query/ai-keys.query'
 import {
   aiKeyOf,
   isAiKeySetUp,
@@ -27,9 +30,10 @@ import { OnboardingNavigation } from '../onboarding-navigation'
  * The key can wait. A buyer without an AI provider account would otherwise be
  * held here while they open one, unable to look around the product they just
  * bought. Their first account was connected and set up on the steps before,
- * so the key is the only thing its agents are missing, and the banner on every
- * dashboard page says so until it is added. Agent runs for an owner without a
- * key stop before they search or write anything, so waiting costs nothing.
+ * and its agents post their first comments on Commentify's AI (the starter
+ * allowance), so a buyer who skips the key still sees it work. The banner on
+ * every dashboard page counts those comments down, and the agents stop once
+ * they are used until a key is added.
  */
 export function AiKeyStep() {
   useTrackStepView('ai-key')
@@ -37,6 +41,13 @@ export function AiKeyStep() {
   const navigate = useNavigate()
   const { data: user } = useGetUserQuery()
   const { data: keys } = useAiKeysQuery(true)
+  const { data: starter } = useAiStarterQuery(true)
+  // Null when the allowance is off or no longer applies (a key is saved): the
+  // copy then asks for the key up front.
+  const freeComments =
+    starter?.active && starter.limit > 0 && starter.remaining > 0
+      ? starter.remaining
+      : null
   const { updateOnboardingStatusAsync, isUpdatingOnboardingStatus } =
     useUpdateOnboardingStatus()
 
@@ -81,7 +92,11 @@ export function AiKeyStep() {
     <div className='space-y-8'>
       <OnboardingCard
         title='Keep your agents running on your own AI key'
-        description='Your preview ran on our AI key. From here your agents write with yours, so you pay your AI provider directly for what they use: usually a few dollars a month per account.'
+        description={
+          freeComments
+            ? `Your first ${freeComments} comments are on us. After that your agents write with your own AI key, so you pay your AI provider directly for what they use: usually a few dollars a month per account.`
+            : 'Your preview ran on our AI key. From here your agents write with yours, so you pay your AI provider directly for what they use: usually a few dollars a month per account.'
+        }
       >
         <div className='space-y-6'>
           <AiKeysForm />
@@ -92,9 +107,9 @@ export function AiKeyStep() {
           <StartWithOneNote accounts={accounts} done />
           {!ready && (
             <p className='text-muted-foreground text-sm'>
-              Save an OpenRouter or OpenAI key to finish. No key yet? You can
-              add it later from AI keys in the sidebar, but your agents can't
-              run until you do.
+              {freeComments
+                ? `Save an OpenRouter or OpenAI key to finish. No key yet? Add it later from AI keys in the sidebar: your agents post their first ${freeComments} comments on our AI, then wait for your key.`
+                : "Save an OpenRouter or OpenAI key to finish. No key yet? You can add it later from AI keys in the sidebar, but your agents can't run until you do."}
             </p>
           )}
         </div>

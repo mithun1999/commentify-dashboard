@@ -14,6 +14,28 @@ export interface AiKeyView {
   creditRemainingUsd?: number | null
 }
 
+/**
+ * The comments an account posts on Commentify's AI before it saves a key of
+ * its own. Its agents run, and their comments go out, until `limit` have.
+ */
+export interface AiStarterView {
+  /** The account must bring a key and has none saved: the allowance applies. */
+  active: boolean
+  limit: number
+  used: number
+  remaining: number
+  /** Comments written and queued that go out once a key is saved. */
+  waiting: number
+}
+
+export async function getAiStarter(): Promise<AiStarterView> {
+  const { data } = await axiosInstance({
+    method: 'GET',
+    url: '/user/ai-keys/starter',
+  })
+  return data
+}
+
 export async function listAiKeys(): Promise<AiKeyView[]> {
   const { data } = await axiosInstance({ method: 'GET', url: '/user/ai-keys' })
   return data

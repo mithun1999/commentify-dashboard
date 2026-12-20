@@ -15,7 +15,7 @@ export function WaitingForAiKeyBadge({
     <Badge
       variant='outline'
       className='mb-1 border-amber-300 bg-amber-50 text-amber-800'
-      title="This comment was due while your AI key wasn't working. Add a working key and it goes out on its own."
+      title='This comment was due while your account had no working AI key. Add one and it goes out on its own.'
     >
       <KeyRound />
       Waiting for your AI key
