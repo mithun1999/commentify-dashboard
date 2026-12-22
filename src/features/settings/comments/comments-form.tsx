@@ -49,6 +49,11 @@ import {
   useUpdateCommentSettingQuery,
 } from '@/features/settings/query/setting.query'
 import { forbidsAuthorName } from '@/features/settings/utils/author-name-rule'
+import {
+  RULES_MAX_LENGTH,
+  rulesAreTeamManaged,
+  rulesToSave,
+} from '@/features/settings/utils/team-managed-rules'
 import { canSaveProfileSettings } from '@/features/users/utils/profile-status'
 import { toastFormError } from '@/lib/form-errors'
 import { UnlockWrapper } from '../components/UnlockWrapper'
@@ -69,8 +74,8 @@ const commentSettingsSchema = z.object({
   tagAuthor: z.boolean(),
   rules: z
     .string()
-    .max(150, {
-      message: 'Rules must be at most 150 characters.',
+    .max(RULES_MAX_LENGTH, {
+      message: `Rules must be at most ${RULES_MAX_LENGTH} characters.`,
     })
     .optional(),
 })
@@ -105,6 +110,14 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
     resolvePlanSetting('commentRules', user)
   )
 
+  // Rules the team set by hand, longer than a customer can type, stay out of
+  // the form so its length check can't block saving the other fields.
+  const storedRules = activeProfile?.setting?.commentSetting?.rules ?? ''
+  const rulesManagedByTeam = rulesAreTeamManaged(
+    storedRules,
+    shouldDisplayCommentRulesSetting
+  )
+
   const form = useForm<CommentSettingsValues>({
     resolver: zodResolver(commentSettingsSchema),
     defaultValues,
@@ -122,7 +135,11 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
     shouldDisplayTagAuthorSetting &&
     tagAuthorOn &&
     forbidsAuthorName(
-      shouldDisplayCommentRulesSetting ? rulesNow : '',
+      shouldDisplayCommentRulesSetting
+        ? rulesManagedByTeam
+          ? storedRules
+          : rulesNow
+        : '',
       aboutNow
     )
 
@@ -150,9 +167,10 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
             ? existingCommentSetting.tagAuthor
             : valuesNow.tagAuthor
           : false,
-        rules: shouldDisplayCommentRulesSetting
-          ? (existingCommentSetting.rules ?? valuesNow.rules)
-          : '',
+        rules:
+          shouldDisplayCommentRulesSetting && !rulesManagedByTeam
+            ? (existingCommentSetting.rules ?? valuesNow.rules)
+            : '',
       })
     }
   }
@@ -178,7 +196,11 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
         ? (data?.tagAuthor ?? false)
         : false,
       length: data.length as CommentLengthEnum,
-      rules: shouldDisplayCommentRulesSetting ? data.rules : '',
+      rules: rulesToSave({
+        rulesUnlocked: shouldDisplayCommentRulesSetting,
+        storedRules,
+        typedRules: data.rules,
+      }),
       about: data.about,
     }
 
@@ -326,7 +348,7 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
               render={({ field }) => {
                 const remainingChars = Math.max(
                   0,
-                  150 - (field.value?.length ?? 0)
+                  RULES_MAX_LENGTH - (field.value?.length ?? 0)
                 )
                 return (
                   <UnlockWrapper
@@ -355,17 +377,35 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                         </Tooltip>
                       </TooltipProvider>
                     </div>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Write additional rules, e.g., Avoid phrases like 'Great post' or 'Nice work."
-                        maxLength={150}
-                        {...field}
-                        disabled={!shouldDisplayCommentRulesSetting}
-                      />
-                    </FormControl>
-                    <p className='text-muted-foreground mt-1 text-xs'>
-                      {remainingChars} characters left
-                    </p>
+                    {rulesManagedByTeam ? (
+                      <>
+                        <Textarea
+                          aria-label='Additional Comment Generation Rules'
+                          value={storedRules}
+                          readOnly
+                          className='min-h-[120px]'
+                        />
+                        <p className='text-muted-foreground mt-1 text-xs'>
+                          These rules were set up for you by the Commentify
+                          team, so they can&apos;t be edited here. Message us
+                          if you want them changed.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Write additional rules, e.g., Avoid phrases like 'Great post' or 'Nice work."
+                            maxLength={RULES_MAX_LENGTH}
+                            {...field}
+                            disabled={!shouldDisplayCommentRulesSetting}
+                          />
+                        </FormControl>
+                        <p className='text-muted-foreground mt-1 text-xs'>
+                          {remainingChars} characters left
+                        </p>
+                      </>
+                    )}
                     <FormMessage>
                       {form.formState.errors.rules && (
                         <div className='text-destructive flex items-center gap-2 text-sm'>
