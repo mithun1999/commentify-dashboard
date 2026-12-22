@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -49,6 +49,11 @@ import {
   useUpdateCommentSettingQuery,
 } from '@/features/settings/query/setting.query'
 import { forbidsAuthorName } from '@/features/settings/utils/author-name-rule'
+import {
+  RULES_MAX_LENGTH,
+  rulesLengthError,
+  rulesLimitFor,
+} from '@/features/settings/utils/rules-length'
 import { canSaveProfileSettings } from '@/features/users/utils/profile-status'
 import { toastFormError } from '@/lib/form-errors'
 import { UnlockWrapper } from '../components/UnlockWrapper'
@@ -67,13 +72,19 @@ const commentSettingsSchema = z.object({
   turnOnExclamations: z.boolean(),
   turnOnHashtags: z.boolean(),
   tagAuthor: z.boolean(),
-  rules: z
-    .string()
-    .max(150, {
-      message: 'Rules must be at most 150 characters.',
-    })
-    .optional(),
+  rules: z.string().optional(),
 })
+
+// Rules saved before the 150-character cap existed may stay as long as they
+// are (or get shorter); only growing them past the cap is an error.
+function commentSettingsSchemaFor(storedRules?: string | null) {
+  return commentSettingsSchema.superRefine((values, ctx) => {
+    const message = rulesLengthError(values.rules, storedRules)
+    if (message) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rules'], message })
+    }
+  })
+}
 
 type CommentSettingsValues = z.infer<typeof commentSettingsSchema>
 
@@ -105,8 +116,18 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
     resolvePlanSetting('commentRules', user)
   )
 
+  // Validation follows the active profile's stored rules, so it stays right
+  // after switching profiles.
+  const storedRules = activeProfile?.setting?.commentSetting?.rules
+  const rulesLimit = rulesLimitFor(storedRules)
+  const storedRulesOverCap = rulesLimit > RULES_MAX_LENGTH
+  const resolver = useMemo(
+    () => zodResolver(commentSettingsSchemaFor(storedRules)),
+    [storedRules]
+  )
+
   const form = useForm<CommentSettingsValues>({
-    resolver: zodResolver(commentSettingsSchema),
+    resolver,
     defaultValues,
   })
 
@@ -326,7 +347,7 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
               render={({ field }) => {
                 const remainingChars = Math.max(
                   0,
-                  150 - (field.value?.length ?? 0)
+                  RULES_MAX_LENGTH - (field.value?.length ?? 0)
                 )
                 return (
                   <UnlockWrapper
@@ -358,13 +379,15 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                     <FormControl>
                       <Textarea
                         placeholder="Write additional rules, e.g., Avoid phrases like 'Great post' or 'Nice work."
-                        maxLength={150}
+                        maxLength={rulesLimit}
                         {...field}
                         disabled={!shouldDisplayCommentRulesSetting}
                       />
                     </FormControl>
                     <p className='text-muted-foreground mt-1 text-xs'>
-                      {remainingChars} characters left
+                      {storedRulesOverCap
+                        ? `Your rules are longer than the current ${RULES_MAX_LENGTH}-character limit. You can keep them or shorten them, but not add to them.`
+                        : `${remainingChars} characters left`}
                     </p>
                     <FormMessage>
                       {form.formState.errors.rules && (
