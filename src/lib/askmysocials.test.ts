@@ -80,7 +80,7 @@ describe('importableFromAskMySocials', () => {
       account('li', 'linkedin'),
       account('x', 'twitter'),
       account('rd', 'reddit'),
-      account('bs', 'bluesky'),
+      account('th', 'threads'),
       account('ss', 'substack'),
       account('shared', 'linkedin', true),
     ])

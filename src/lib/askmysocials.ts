@@ -40,7 +40,7 @@ export type AmsPlatform =
   | 'linkedin'
   | 'twitter'
   | 'reddit'
-  | 'bluesky'
+  | 'threads'
   | 'substack'
 
 /** One entry of `GET /ams/accounts`. */
@@ -76,7 +76,7 @@ export function isAskMySocialsMember(me: AmsMe | null | undefined): boolean {
   return Boolean(me?.member && me.member.status !== 'left')
 }
 
-/** Commentify has no Bluesky or Substack (plan 5.4). */
+/** Commentify has no Threads or Substack (plan 5.4). */
 const COMMENTIFY_PLATFORMS: readonly AmsPlatform[] = [
   'linkedin',
   'twitter',
@@ -102,8 +102,8 @@ export function amsPlatformLabel(platform: AmsPlatform): string {
       return 'X'
     case 'reddit':
       return 'Reddit'
-    case 'bluesky':
-      return 'Bluesky'
+    case 'threads':
+      return 'Threads'
     case 'substack':
       return 'Substack'
   }
