@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/tooltip'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
 import { getAgentPlanTier } from '@/features/agent-system/registry'
+import { NoNotesHint } from '@/features/library/components/no-notes-hint'
 import { CommentLengthEnum } from '@/features/settings/enum/setting.enum'
 import {
   useCreateCommentSettingQuery,
@@ -67,7 +68,8 @@ const commentSettingsSchema = z.object({
     .max(500, {
       message: 'Profile description must be at most 500 characters.',
     }),
-  length: z.enum(['short', 'medium', 'long']),
+  length: z.enum(['short', 'medium', 'long', 'detailed']),
+  useKnowledgeHub: z.boolean(),
   turnOnEmoji: z.boolean(),
   turnOnExclamations: z.boolean(),
   turnOnHashtags: z.boolean(),
@@ -91,6 +93,7 @@ type CommentSettingsValues = z.infer<typeof commentSettingsSchema>
 const defaultValues: Partial<CommentSettingsValues> = {
   about: '',
   length: 'medium',
+  useKnowledgeHub: false,
   turnOnEmoji: true,
   turnOnExclamations: true,
   turnOnHashtags: false,
@@ -154,6 +157,7 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
       form.reset({
         about: activeProfile?.about ?? valuesNow.about,
         length: (existingCommentSetting as any)?.length ?? valuesNow.length,
+        useKnowledgeHub: existingCommentSetting.useKnowledgeHub ?? false,
         turnOnEmoji:
           typeof existingCommentSetting.turnOnEmoji === 'boolean'
             ? existingCommentSetting.turnOnEmoji
@@ -199,6 +203,7 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
         ? (data?.tagAuthor ?? false)
         : false,
       length: data.length as CommentLengthEnum,
+      useKnowledgeHub: data.useKnowledgeHub,
       rules: shouldDisplayCommentRulesSetting ? data.rules : '',
       about: data.about,
     }
@@ -313,8 +318,9 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                 <FormItem>
                   <FormLabel>Comment Length</FormLabel>
                   <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    // The select reports '' when the saved value loads in.
+                    onValueChange={(v) => v && field.onChange(v)}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -325,6 +331,9 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                       <SelectItem value='short'>Short (10 words)</SelectItem>
                       <SelectItem value='medium'>Medium (15 words)</SelectItem>
                       <SelectItem value='long'>Long (25 words)</SelectItem>
+                      <SelectItem value='detailed'>
+                        Detailed (40 to 100 words)
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage>
@@ -335,6 +344,35 @@ export function CommentsForm({ prev }: { prev?: () => void }) {
                       </div>
                     )}
                   </FormMessage>
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className='mb-8'>
+            <FormField
+              control={form.control}
+              name='useKnowledgeHub'
+              render={({ field }) => (
+                <FormItem className='flex flex-row items-center justify-between gap-4 rounded-lg border p-4'>
+                  <div className='space-y-0.5'>
+                    <FormLabel className='text-base'>
+                      Use my Knowledge Hub
+                    </FormLabel>
+                    <FormDescription>
+                      Comments use your notes when one fits the post: your
+                      experience, your results and how you like to sound
+                    </FormDescription>
+                    <NoNotesHint
+                      profileId={activeProfile?._id}
+                      show={field.value}
+                    />
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
                 </FormItem>
               )}
             />

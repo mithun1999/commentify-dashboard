@@ -28,6 +28,7 @@ export default function LibraryPage() {
               Material your posts can be built on: articles, case studies,
               decks, notes. The planner sees a one-line card for each and
               uses one only when it fits; nothing here is posted as is.
+              Comments can use it too: turn it on in Comment Settings.
             </p>
           </div>
           <LibraryBrowser initialNoteId={note} />

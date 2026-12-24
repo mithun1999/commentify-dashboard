@@ -28,6 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { NoNotesHint } from '@/features/library/components/no-notes-hint'
 import { useTwitterCommentSettingQuery } from '@/features/settings/query/setting.query'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 import { CommentLengthEnum } from '@/features/settings/enum/setting.enum'
@@ -38,6 +39,7 @@ const schema = z.object({
     .min(10, { message: 'Profile description must be at least 10 characters.' })
     .max(500, { message: 'Profile description must be at most 500 characters.' }),
   length: z.enum(['short', 'medium', 'long']),
+  useKnowledgeHub: z.boolean(),
   turnOnEmoji: z.boolean(),
   turnOnExclamations: z.boolean(),
   turnOnHashtags: z.boolean(),
@@ -61,6 +63,7 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
     defaultValues: {
       about: '',
       length: 'medium',
+      useKnowledgeHub: false,
       turnOnEmoji: true,
       turnOnExclamations: true,
       turnOnHashtags: false,
@@ -73,7 +76,12 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
     if (!profile) return
     form.reset({
       about: profile.about ?? '',
-      length: existing?.length ?? CommentLengthEnum.MEDIUM,
+      // Detailed is LinkedIn only, and X writes it as long.
+      length:
+        existing?.length === CommentLengthEnum.DETAILED
+          ? CommentLengthEnum.LONG
+          : (existing?.length ?? CommentLengthEnum.MEDIUM),
+      useKnowledgeHub: existing?.useKnowledgeHub ?? false,
       turnOnEmoji: existing?.turnOnEmoji ?? true,
       turnOnExclamations: existing?.turnOnExclamations ?? true,
       turnOnHashtags: existing?.turnOnHashtags ?? false,
@@ -156,7 +164,12 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Reply length</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select
+                // The select reports '' when the saved value loads in, which
+                // blanked the length and blocked Save.
+                onValueChange={(v) => v && field.onChange(v)}
+                value={field.value}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder='Select length' />
@@ -175,6 +188,11 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
         <div className='space-y-4'>
           {(
             [
+              [
+                'useKnowledgeHub',
+                'Use my Knowledge Hub',
+                'Replies use your notes when one fits the post: your experience, your results and how you like to sound',
+              ],
               ['turnOnEmoji', 'Emoji', 'Include emoji in replies'],
               [
                 'turnOnExclamations',
@@ -190,10 +208,13 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
               control={form.control}
               name={name}
               render={({ field }) => (
-                <FormItem className='flex items-center justify-between rounded-lg border p-4'>
+                <FormItem className='flex items-center justify-between gap-4 rounded-lg border p-4'>
                   <div>
                     <FormLabel>{label}</FormLabel>
                     <FormDescription>{desc}</FormDescription>
+                    {name === 'useKnowledgeHub' && (
+                      <NoNotesHint profileId={profileId} show={field.value} />
+                    )}
                   </div>
                   <FormControl>
                     <Switch

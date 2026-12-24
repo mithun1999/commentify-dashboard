@@ -33,6 +33,18 @@ export const useLibraryNotes = (filters: LibraryFilters, enabled = true) =>
         : false,
   })
 
+/**
+ * Whether a profile has a note that is ready to write from. Undefined until
+ * the answer is in, and if it can't be read.
+ */
+export const useHasNotes = (profileId: string | undefined, enabled = true) => {
+  const { data, isPlaceholderData } = useLibraryNotes(
+    { status: 'ready', profileId, limit: 1 },
+    enabled && Boolean(profileId)
+  )
+  return data && !isPlaceholderData ? data.total > 0 : undefined
+}
+
 export const useLibraryNote = (id: string | undefined) =>
   useQuery({
     queryKey: [LibraryQueryEnum.NOTE, id],
