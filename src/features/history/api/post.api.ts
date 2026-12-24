@@ -1,4 +1,5 @@
 import { axiosInstance } from '@/utils/axios.util'
+import { CommentLengthEnum } from '@/features/settings/enum/setting.enum'
 import { IPost } from '../interface/post.interface'
 
 export async function getCompletedPosts(
@@ -46,6 +47,28 @@ export async function editPostComment(payload: {
     data: payload,
   })
   return data
+}
+
+export interface RewriteCommentPayload {
+  profileId: string
+  activityUrn: string
+  /** What is in the box now, saved or not. */
+  commentContent: string
+  /** What to change, an opinion to work in, or both. */
+  instruction?: string
+  /** Left out to keep the comment about as long as it is. */
+  length?: CommentLengthEnum
+  useKnowledgeHub?: boolean
+}
+
+/** Asks the AI for a new version of a comment. Nothing is saved. */
+export async function rewritePostComment(payload: RewriteCommentPayload) {
+  const { data } = await axiosInstance({
+    method: 'POST',
+    url: `/post/comment/rewrite`,
+    data: payload,
+  })
+  return data as { comment: string }
 }
 
 export async function approvePosts(payload: {

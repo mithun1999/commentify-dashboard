@@ -9,6 +9,7 @@ import {
   editPostComment,
   getCompletedPosts,
   getPendingPosts,
+  rewritePostComment,
 } from '../api/post.api'
 import { IPost } from '../interface/post.interface'
 
@@ -93,6 +94,19 @@ export const useUpdatePostComment = (cb: (data: string) => void) => {
   })
 
   return { updateComment: mutate, isUpdatingComment: isPending }
+}
+
+export const useRewritePostComment = () => {
+  const { mutate, isPending } = useMutation({
+    mutationFn: rewritePostComment,
+    onError: (error: { message?: string }) => {
+      toast.error(
+        error?.message || 'Something went wrong while rewriting the comment'
+      )
+    },
+  })
+
+  return { rewriteComment: mutate, isRewritingComment: isPending }
 }
 
 export const useApprovePosts = (successCb: () => void) => {

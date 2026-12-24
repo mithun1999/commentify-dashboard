@@ -16,8 +16,6 @@ interface BaseNavItem {
   locked?: boolean
   /** Shown only to accounts with both a LinkedIn and an X profile. */
   requiresLinkablePair?: boolean
-  /** Shown only to accounts with a posting agent on. */
-  requiresPosting?: boolean
   /** Shown only to accounts that run on their own AI keys (AppSumo). */
   requiresOwnAiKey?: boolean
 }

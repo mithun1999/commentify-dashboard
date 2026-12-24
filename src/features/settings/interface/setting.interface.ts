@@ -82,6 +82,8 @@ export interface ISetting {
     about?: string
     rules?: string
     length?: CommentLengthEnum
+    /** Comments may draw on the owner's notes. Absent means off. */
+    useKnowledgeHub?: boolean
   }
   twitterScrapeSetting?: {
     allOfTheseWords: string[]
@@ -111,6 +113,7 @@ export interface ISetting {
     examples?: string
     ownPrompt?: string
     callToActionText?: string
+    useKnowledgeHub?: boolean
     _id: string
   }
   ownerId: string
@@ -187,4 +190,5 @@ export interface ICommentSettingPayload {
   rules?: string
   examples?: string
   ownPrompt?: string
+  useKnowledgeHub?: boolean
 }

@@ -28,7 +28,6 @@ export const sidebarData: SidebarData = {
           title: 'Knowledge Hub',
           url: '/knowledge-hub',
           icon: BookOpen,
-          requiresPosting: true,
         },
         {
           title: 'Linked profiles',
