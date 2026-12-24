@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { voiceStepView } from '../utils/voice-step'
 import { resolvePostPlanSetting } from '@/config/plan-setting.config'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
 import {
@@ -552,10 +553,20 @@ export function PostingOnboarding({
   const addCreator = useAddCreator()
   const deleteCreator = useDeleteCreator()
 
-  const voiceData = startOnboarding.data || onboardingStatus?.voiceSignature
+  // A run answers { voiceSignature, postsAnalyzed }; the saved status holds the
+  // signature alone. Read both the same way, so a fresh run shows its tone too.
+  const freshRun = startOnboarding.data
+  const voiceData = freshRun
+    ? { ...freshRun.voiceSignature, postsAnalyzed: freshRun.postsAnalyzed }
+    : onboardingStatus?.voiceSignature
   const postsAnalyzed = voiceData?.postsAnalyzed ?? 0
   const hasAnalyzed = !!voiceData
   const creatorsRequired = postsAnalyzed === 0 && hasAnalyzed
+  const voiceView = voiceStepView({
+    hasResult: hasAnalyzed,
+    postsAnalyzed,
+    isRunning: startOnboarding.isPending,
+  })
 
   const currentStepIndex = steps.findIndex((s) => s.id === currentStep)
 
@@ -681,11 +692,11 @@ export function PostingOnboarding({
               </p>
             </div>
 
-            {!hasAnalyzed && startOnboarding.isPending ? (
+            {voiceView === 'running' ? (
               <div className='rounded-lg border p-4'>
                 <VoiceAnalysisProgress profileId={profileId} active />
               </div>
-            ) : !hasAnalyzed ? (
+            ) : voiceView === 'start' ? (
               <Button onClick={handleAnalyze} size='lg' className='w-full'>
                 <IconSparkles className='mr-2 size-4' />
                 Analyze My Voice
@@ -704,6 +715,18 @@ export function PostingOnboarding({
                         ? "No posts found on this X account. Add X creators whose style you admire and we'll learn from their posts instead."
                         : "No posts found on your profile. You'll need to add inspirational creators so we can learn from their writing style instead."}
                     </p>
+                  )}
+
+                  {voiceView === 'empty' && (
+                    <div className='mt-3 flex flex-wrap items-center gap-3'>
+                      <Button variant='outline' size='sm' onClick={handleAnalyze}>
+                        <IconRefresh className='mr-2 size-4' />
+                        Analyze again
+                      </Button>
+                      <p className='text-muted-foreground text-xs'>
+                        Does this account have posts? Run the analysis again.
+                      </p>
+                    </div>
                   )}
 
                   {postsAnalyzed > 0 && voiceData?.toneDescription && (
