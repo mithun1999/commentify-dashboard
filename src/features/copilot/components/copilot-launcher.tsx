@@ -6,17 +6,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { handleCopilotShortcut } from './copilot-shortcut'
 
 export function CopilotLauncher() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'i' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        void navigate({ to: '/copilot' })
-      }
-    }
+    const onKey = (e: KeyboardEvent) =>
+      handleCopilotShortcut(e, () => void navigate({ to: '/copilot' }))
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
