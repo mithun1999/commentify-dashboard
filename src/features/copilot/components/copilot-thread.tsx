@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useChat } from '@ai-sdk/react'
 import type { UIMessage } from 'ai'
 import { DefaultChatTransport, getToolName, isToolUIPart } from 'ai'
@@ -11,6 +12,7 @@ import { getAuthToken } from '@/features/auth/utils/auth.util'
 import { getConversation } from '../api/copilot.api'
 import { useRefreshConversations } from '../query/copilot.query'
 import { useCopilotStore } from '../store/copilot.store'
+import { isOutOfCreditTurn } from '../utils/copilot-error'
 import { Composer } from './composer'
 import { ToolActivity } from './tool-activity'
 
@@ -162,7 +164,17 @@ export function CopilotThread({ conversationId }: { conversationId: string }) {
 
           {error && (
             <p className='text-destructive text-xs'>
-              Something went wrong. Try again.
+              {isOutOfCreditTurn(error) ? (
+                <>
+                  Your AI key doesn&apos;t have enough credit for this message.
+                  Add credit with your AI provider, then try again.{' '}
+                  <Link to='/ai-keys' className='underline underline-offset-2'>
+                    See your AI keys
+                  </Link>
+                </>
+              ) : (
+                'Something went wrong. Try again.'
+              )}
             </p>
           )}
         </div>
