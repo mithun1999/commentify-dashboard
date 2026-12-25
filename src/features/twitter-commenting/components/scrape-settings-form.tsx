@@ -406,7 +406,8 @@ export function TwitterScrapeSettings({ profileId }: { profileId: string }) {
               <FormItem>
                 <FormLabel>Hashtags to target</FormLabel>
                 <FormDescription>
-                  Only scrape tweets containing these hashtags.
+                  Searched alongside your keywords. A tweet needs a keyword or
+                  one of these hashtags, not both.
                 </FormDescription>
                 <div className='flex flex-wrap gap-2'>
                   {field.value.map((tag) => (
