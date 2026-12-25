@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { z } from 'zod'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, Info, MessageSquare } from 'lucide-react'
@@ -32,22 +31,14 @@ import { NoNotesHint } from '@/features/library/components/no-notes-hint'
 import { useTwitterCommentSettingQuery } from '@/features/settings/query/setting.query'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 import { CommentLengthEnum } from '@/features/settings/enum/setting.enum'
-
-const schema = z.object({
-  about: z
-    .string()
-    .min(10, { message: 'Profile description must be at least 10 characters.' })
-    .max(500, { message: 'Profile description must be at most 500 characters.' }),
-  length: z.enum(['short', 'medium', 'long']),
-  useKnowledgeHub: z.boolean(),
-  turnOnEmoji: z.boolean(),
-  turnOnExclamations: z.boolean(),
-  turnOnHashtags: z.boolean(),
-  tagAuthor: z.boolean(),
-  rules: z.string().max(150).optional(),
-})
-
-type FormValues = z.infer<typeof schema>
+import {
+  RULES_MAX_LENGTH,
+  rulesLimitFor,
+} from '@/features/settings/utils/rules-length'
+import {
+  replySettingsSchemaFor,
+  type ReplySettingsValues,
+} from './comment-settings-form.schema'
 
 export function TwitterCommentSettings({ profileId }: { profileId: string }) {
   const { data: profiles } = useGetAllProfileQuery()
@@ -58,8 +49,16 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
 
   const existing = profile?.setting?.twitterCommentSetting
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const storedRules = existing?.rules
+  const rulesLimit = rulesLimitFor(storedRules)
+  const storedRulesOverCap = rulesLimit > RULES_MAX_LENGTH
+  const resolver = useMemo(
+    () => zodResolver(replySettingsSchemaFor(storedRules)),
+    [storedRules]
+  )
+
+  const form = useForm<ReplySettingsValues>({
+    resolver,
     defaultValues: {
       about: '',
       length: 'medium',
@@ -91,7 +90,7 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?._id, existing?._id])
 
-  function onSubmit(values: FormValues) {
+  function onSubmit(values: ReplySettingsValues) {
     saveTwitterCommentSetting({
       ...values,
       length: values.length as CommentLengthEnum,
@@ -240,9 +239,16 @@ export function TwitterCommentSettings({ profileId }: { profileId: string }) {
               <FormControl>
                 <Textarea
                   placeholder='Always be supportive, never be sarcastic'
+                  maxLength={rulesLimit}
                   {...field}
                 />
               </FormControl>
+              <p className='text-muted-foreground mt-1 text-xs'>
+                {storedRulesOverCap
+                  ? `Your rules are longer than the current ${RULES_MAX_LENGTH}-character limit. You can keep them or shorten them, but not add to them.`
+                  : `${Math.max(0, RULES_MAX_LENGTH - (field.value?.length ?? 0))} characters left`}
+              </p>
+              <FormMessage />
             </FormItem>
           )}
         />
