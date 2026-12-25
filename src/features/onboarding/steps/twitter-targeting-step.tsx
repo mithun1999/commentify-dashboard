@@ -377,6 +377,12 @@ export function TwitterTargetingStep() {
             </div>
 
             {isHashtagsExpanded && (
+              <p className='text-muted-foreground text-sm'>
+                Your agent searches these as well. A tweet needs a keyword or a
+                hashtag, not both.
+              </p>
+            )}
+            {isHashtagsExpanded && (
               <div className='mt-4 flex flex-wrap gap-3'>
                 {allHashtags.map((tag) => {
                   const isSelected = selectedHashtags.includes(tag)
