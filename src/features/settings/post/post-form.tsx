@@ -69,9 +69,11 @@ import {
   useCreateScrapeSettingQuery,
   useUpdateScrapeSettingQuery,
 } from '@/features/settings/query/setting.query'
+import { toChecksPerDay } from '@/features/settings/utils/checks-per-day'
 import { buildSearchUrl } from '@/features/settings/utils/linkedin.util'
 import { canSaveProfileSettings } from '@/features/users/utils/profile-status'
 import { UnlockWrapper } from '../components/UnlockWrapper'
+import { ChecksPerDayField } from '../components/checks-per-day-field'
 import { TargetingChangedBanner } from '../components/targeting-changed-banner'
 import { toastFormError } from '@/lib/form-errors'
 import { MAX_AUTHOR_TITLES, notificationsFormSchema } from './post-form.schema'
@@ -144,6 +146,7 @@ export function PostForm() {
       startHour: '09',
       startMinute: '00',
       startPeriod: 'AM',
+      checksPerDay: '1',
     },
     shouldUnregister: false,
     mode: 'onSubmit',
@@ -225,6 +228,7 @@ export function PostForm() {
       startHour: paddedHour ?? '09',
       startMinute: minute ?? '00',
       startPeriod: period ?? 'AM',
+      checksPerDay: toChecksPerDay(scrape?.checksPerDay),
     })
   }
 
@@ -256,6 +260,7 @@ export function PostForm() {
         minutes,
         tz: 'UTC',
       },
+      checksPerDay: Number(values.checksPerDay),
       engagementThreshold: values.engagementThreshold,
       regionsToTarget: isGeographyHidden ? undefined : values.geography,
       authorTitlesToTarget: values.authorTitles,
@@ -677,6 +682,8 @@ export function PostForm() {
             </div>
           </div>
         </div>
+
+        <ChecksPerDayField control={form.control} noun='comments' />
 
         <FormField
           control={form.control}

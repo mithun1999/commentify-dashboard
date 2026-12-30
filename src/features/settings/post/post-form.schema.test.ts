@@ -15,6 +15,7 @@ const base = {
   startHour: '09',
   startMinute: '00',
   startPeriod: 'AM',
+  checksPerDay: '1',
 }
 
 describe('notificationsFormSchema', () => {
