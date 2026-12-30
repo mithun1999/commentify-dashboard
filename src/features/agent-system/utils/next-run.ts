@@ -1,16 +1,22 @@
-import type { Platform } from '../types/agent.types'
 import type { ISetting } from '@/features/settings/interface/setting.interface'
+import type { Platform } from '../types/agent.types'
 
-export function getNextRunTime(jobTiming: {
+interface RunTiming {
   hours: number
   minutes: number
-}): Date {
+  /** Checks for new posts per day, spread evenly from the start time. */
+  checksPerDay?: number
+}
+
+export function getNextRunTime(timing: RunTiming): Date {
   const now = new Date()
   const next = new Date(now)
-  next.setUTCHours(jobTiming.hours, jobTiming.minutes, 0, 0)
-  if (next <= now) {
-    next.setUTCDate(next.getUTCDate() + 1)
-  }
+  next.setUTCHours(timing.hours, timing.minutes, 0, 0)
+  // Step back to the start of the current day of checks, then forward to the
+  // first check that is still to come.
+  if (next > now) next.setUTCDate(next.getUTCDate() - 1)
+  const hoursBetween = 24 / (timing.checksPerDay ?? 1)
+  while (next <= now) next.setUTCHours(next.getUTCHours() + hoursBetween)
   return next
 }
 
@@ -26,12 +32,17 @@ export function formatNextRunRelative(date: Date): string {
 export function getJobTiming(
   setting: ISetting | undefined,
   platform: Platform
-): { hours: number; minutes: number } | null {
+): RunTiming | null {
   if (!setting) return null
-  const timing =
+  const scrape =
     platform === 'twitter'
-      ? setting.twitterScrapeSetting?.jobTiming
-      : setting.scrapeSetting?.jobTiming
+      ? setting.twitterScrapeSetting
+      : setting.scrapeSetting
+  const timing = scrape?.jobTiming
   if (!timing || timing.hours == null || timing.minutes == null) return null
-  return timing
+  return {
+    hours: timing.hours,
+    minutes: timing.minutes,
+    checksPerDay: scrape?.checksPerDay,
+  }
 }

@@ -65,6 +65,7 @@ export function AgentRunStatusCard({
       languageToTarget: ss.languageToTarget,
       numberOfPostsToScrapePerDay: ss.numberOfPostsToScrapePerDay,
       jobTiming: ss.jobTiming,
+      checksPerDay: ss.checksPerDay,
       engagementThreshold: ss.engagementThreshold,
       regionsToTarget: ss.regionsToTarget,
       authorTitlesToTarget: ss.authorTitlesToTarget,

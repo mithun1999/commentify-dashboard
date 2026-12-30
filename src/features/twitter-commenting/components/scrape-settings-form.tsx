@@ -36,7 +36,12 @@ import {
   toUTCFromLocalSelection,
   wallTimeInZoneToLocal,
 } from '@/lib/date.utils'
+import { ChecksPerDayField } from '@/features/settings/components/checks-per-day-field'
 import { useTwitterScrapeSettingQuery } from '@/features/settings/query/setting.query'
+import {
+  checksPerDaySchema,
+  toChecksPerDay,
+} from '@/features/settings/utils/checks-per-day'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 
 const predefinedKeywords = [
@@ -67,6 +72,7 @@ const schema = z.object({
   ]) as z.ZodType<Hour12>,
   startMinute: z.enum(['00', '15', '30', '45']) as z.ZodType<MinuteQuarter>,
   startPeriod: z.enum(['AM', 'PM']) as z.ZodType<Period>,
+  checksPerDay: checksPerDaySchema,
 })
 
 type FormValues = z.infer<typeof schema>
@@ -113,6 +119,7 @@ export function TwitterScrapeSettings({ profileId }: { profileId: string }) {
       startHour: '09',
       startMinute: '00',
       startPeriod: 'AM',
+      checksPerDay: '1',
     },
     shouldUnregister: false,
     mode: 'onSubmit',
@@ -158,6 +165,7 @@ export function TwitterScrapeSettings({ profileId }: { profileId: string }) {
       startHour: paddedHour,
       startMinute: minute,
       startPeriod: period,
+      checksPerDay: toChecksPerDay(existing.checksPerDay),
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing?._id])
@@ -207,6 +215,7 @@ export function TwitterScrapeSettings({ profileId }: { profileId: string }) {
       skipCompanyPosts: values.skipCompanyPosts,
       engagementThreshold: values.engagementThreshold,
       jobTiming: { hours, minutes },
+      checksPerDay: Number(values.checksPerDay),
       profileId,
     })
   }
@@ -577,6 +586,8 @@ export function TwitterScrapeSettings({ profileId }: { profileId: string }) {
             />
           </div>
         </div>
+
+        <ChecksPerDayField control={form.control} noun='replies' />
 
         {/* Auto-schedule */}
         <FormField

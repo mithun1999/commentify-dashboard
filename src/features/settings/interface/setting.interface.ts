@@ -68,6 +68,8 @@ export interface ISetting {
       minutes: number
       tz: string
     }
+    /** How often the agent looks for new posts. Absent means once a day. */
+    checksPerDay?: number
     engagementThreshold?: EngagementThresholdEnum
     autoSchedule: boolean
     regionsToTarget?: string[]
@@ -101,6 +103,8 @@ export interface ISetting {
       hours: number
       minutes: number
     }
+    /** How often the agent looks for new posts. Absent means once a day. */
+    checksPerDay?: number
   }
   twitterCommentSetting?: {
     turnOnEmoji: boolean
@@ -178,6 +182,7 @@ export interface IScrapeSettingPayload {
     minutes: number
     tz: string
   }
+  checksPerDay?: number
 }
 
 export interface ICommentSettingPayload {

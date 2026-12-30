@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Hour12, MinuteQuarter, Period } from '@/lib/date.utils'
+import { checksPerDaySchema } from '../utils/checks-per-day'
 
 // Every title is ORed into one LinkedIn search filter, and past six LinkedIn
 // returns no posts at all (a profile saved with ten got nothing for any
@@ -42,4 +43,5 @@ export const notificationsFormSchema = z.object({
   ]) as z.ZodType<Hour12>,
   startMinute: z.enum(['00', '15', '30', '45']) as z.ZodType<MinuteQuarter>,
   startPeriod: z.enum(['AM', 'PM']) as z.ZodType<Period>,
+  checksPerDay: checksPerDaySchema,
 })

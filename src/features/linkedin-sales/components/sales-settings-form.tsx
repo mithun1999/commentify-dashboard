@@ -43,7 +43,12 @@ import {
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { resolvePlanSetting } from '@/config/plan-setting.config'
+import { ChecksPerDayField } from '@/features/settings/components/checks-per-day-field'
 import { UnlockWrapper } from '@/features/settings/components/UnlockWrapper'
+import {
+  checksPerDaySchema,
+  toChecksPerDay,
+} from '@/features/settings/utils/checks-per-day'
 import { useProfileStore } from '@/stores/profile.store'
 import { useGetAllProfileQuery } from '@/features/users/query/profile.query'
 import { useGetUserQuery } from '@/features/auth/query/user.query'
@@ -85,6 +90,7 @@ function createSalesSettingsSchema(maxMentionsPerDay: number) {
     valuePropositions: z.array(z.string()).min(1, 'Add at least one value proposition'),
     pitchIntensity: z.enum(['subtle', 'moderate', 'direct']),
     numberOfPostsToScrapePerDay: z.number().min(1).max(maxMentionsPerDay, `Max ${maxMentionsPerDay} for your plan`),
+    checksPerDay: checksPerDaySchema,
     matchMode: z.enum(['strict', 'flexible']),
     suggestedJobTitles: z.array(z.string()).max(6),
     competitorNames: z.array(z.string()),
@@ -135,6 +141,7 @@ export function SalesSettingsForm({ profileId }: { profileId: string }) {
         profile?.setting?.scrapeSetting?.numberOfPostsToScrapePerDay ?? 20,
         maxMentionsPerDay
       ),
+      checksPerDay: toChecksPerDay(profile?.setting?.scrapeSetting?.checksPerDay),
       matchMode: existingSalesSetting?.matchMode ?? 'flexible',
       suggestedJobTitles:
         (profile?.setting?.scrapeSetting?.authorTitlesToTarget as string[]) ?? [],
@@ -187,6 +194,7 @@ export function SalesSettingsForm({ profileId }: { profileId: string }) {
           competitorNames: data.competitorNames,
           suggestedJobTitles: data.suggestedJobTitles,
           numberOfPostsToScrapePerDay: data.numberOfPostsToScrapePerDay,
+          checksPerDay: Number(data.checksPerDay),
           ...(extractedKeywords.length && {
             keywordsToTarget: extractedKeywords,
           }),
@@ -380,6 +388,8 @@ export function SalesSettingsForm({ profileId }: { profileId: string }) {
             </FormItem>
           )}
         />
+
+        <ChecksPerDayField control={form.control} noun='mentions' />
 
         {/* Match Mode */}
         <div className='space-y-3'>
