@@ -58,6 +58,7 @@ import { Route as AuthenticatedCopilotConversationIdImport } from './routes/_aut
 import { Route as AuthenticatedAgentsProfileIdAgentTypeRouteImport } from './routes/_authenticated/agents/$profileId/$agentType/route'
 import { Route as AuthenticatedAgentsProfileIdAgentTypeStatsImport } from './routes/_authenticated/agents/$profileId/$agentType/stats'
 import { Route as AuthenticatedAgentsProfileIdAgentTypeSettingsImport } from './routes/_authenticated/agents/$profileId/$agentType/settings'
+import { Route as AuthenticatedAgentsProfileIdAgentTypeRepliesImport } from './routes/_authenticated/agents/$profileId/$agentType/replies'
 import { Route as AuthenticatedAgentsProfileIdAgentTypeQueueImport } from './routes/_authenticated/agents/$profileId/$agentType/queue'
 import { Route as AuthenticatedAgentsProfileIdAgentTypeLeadsImport } from './routes/_authenticated/agents/$profileId/$agentType/leads'
 import { Route as AuthenticatedAgentsProfileIdAgentTypeKnowledgeHubImport } from './routes/_authenticated/agents/$profileId/$agentType/knowledge-hub'
@@ -354,6 +355,13 @@ const AuthenticatedAgentsProfileIdAgentTypeSettingsRoute =
   AuthenticatedAgentsProfileIdAgentTypeSettingsImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AuthenticatedAgentsProfileIdAgentTypeRouteRoute,
+  } as any)
+
+const AuthenticatedAgentsProfileIdAgentTypeRepliesRoute =
+  AuthenticatedAgentsProfileIdAgentTypeRepliesImport.update({
+    id: '/replies',
+    path: '/replies',
     getParentRoute: () => AuthenticatedAgentsProfileIdAgentTypeRouteRoute,
   } as any)
 
@@ -753,6 +761,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgentsProfileIdAgentTypeQueueImport
       parentRoute: typeof AuthenticatedAgentsProfileIdAgentTypeRouteImport
     }
+    '/_authenticated/agents/$profileId/$agentType/replies': {
+      id: '/_authenticated/agents/$profileId/$agentType/replies'
+      path: '/replies'
+      fullPath: '/agents/$profileId/$agentType/replies'
+      preLoaderRoute: typeof AuthenticatedAgentsProfileIdAgentTypeRepliesImport
+      parentRoute: typeof AuthenticatedAgentsProfileIdAgentTypeRouteImport
+    }
     '/_authenticated/agents/$profileId/$agentType/settings': {
       id: '/_authenticated/agents/$profileId/$agentType/settings'
       path: '/settings'
@@ -801,6 +816,7 @@ interface AuthenticatedAgentsProfileIdAgentTypeRouteRouteChildren {
   AuthenticatedAgentsProfileIdAgentTypeKnowledgeHubRoute: typeof AuthenticatedAgentsProfileIdAgentTypeKnowledgeHubRoute
   AuthenticatedAgentsProfileIdAgentTypeLeadsRoute: typeof AuthenticatedAgentsProfileIdAgentTypeLeadsRoute
   AuthenticatedAgentsProfileIdAgentTypeQueueRoute: typeof AuthenticatedAgentsProfileIdAgentTypeQueueRoute
+  AuthenticatedAgentsProfileIdAgentTypeRepliesRoute: typeof AuthenticatedAgentsProfileIdAgentTypeRepliesRoute
   AuthenticatedAgentsProfileIdAgentTypeSettingsRoute: typeof AuthenticatedAgentsProfileIdAgentTypeSettingsRoute
   AuthenticatedAgentsProfileIdAgentTypeStatsRoute: typeof AuthenticatedAgentsProfileIdAgentTypeStatsRoute
   AuthenticatedAgentsProfileIdAgentTypePostPostIdRoute: typeof AuthenticatedAgentsProfileIdAgentTypePostPostIdRoute
@@ -818,6 +834,8 @@ const AuthenticatedAgentsProfileIdAgentTypeRouteRouteChildren: AuthenticatedAgen
       AuthenticatedAgentsProfileIdAgentTypeLeadsRoute,
     AuthenticatedAgentsProfileIdAgentTypeQueueRoute:
       AuthenticatedAgentsProfileIdAgentTypeQueueRoute,
+    AuthenticatedAgentsProfileIdAgentTypeRepliesRoute:
+      AuthenticatedAgentsProfileIdAgentTypeRepliesRoute,
     AuthenticatedAgentsProfileIdAgentTypeSettingsRoute:
       AuthenticatedAgentsProfileIdAgentTypeSettingsRoute,
     AuthenticatedAgentsProfileIdAgentTypeStatsRoute:
@@ -951,6 +969,7 @@ export interface FileRoutesByFullPath {
   '/agents/$profileId/$agentType/knowledge-hub': typeof AuthenticatedAgentsProfileIdAgentTypeKnowledgeHubRoute
   '/agents/$profileId/$agentType/leads': typeof AuthenticatedAgentsProfileIdAgentTypeLeadsRoute
   '/agents/$profileId/$agentType/queue': typeof AuthenticatedAgentsProfileIdAgentTypeQueueRoute
+  '/agents/$profileId/$agentType/replies': typeof AuthenticatedAgentsProfileIdAgentTypeRepliesRoute
   '/agents/$profileId/$agentType/settings': typeof AuthenticatedAgentsProfileIdAgentTypeSettingsRoute
   '/agents/$profileId/$agentType/stats': typeof AuthenticatedAgentsProfileIdAgentTypeStatsRoute
   '/agents/$profileId/$agentType/post/$postId': typeof AuthenticatedAgentsProfileIdAgentTypePostPostIdRoute
@@ -1005,6 +1024,7 @@ export interface FileRoutesByTo {
   '/agents/$profileId/$agentType/knowledge-hub': typeof AuthenticatedAgentsProfileIdAgentTypeKnowledgeHubRoute
   '/agents/$profileId/$agentType/leads': typeof AuthenticatedAgentsProfileIdAgentTypeLeadsRoute
   '/agents/$profileId/$agentType/queue': typeof AuthenticatedAgentsProfileIdAgentTypeQueueRoute
+  '/agents/$profileId/$agentType/replies': typeof AuthenticatedAgentsProfileIdAgentTypeRepliesRoute
   '/agents/$profileId/$agentType/settings': typeof AuthenticatedAgentsProfileIdAgentTypeSettingsRoute
   '/agents/$profileId/$agentType/stats': typeof AuthenticatedAgentsProfileIdAgentTypeStatsRoute
   '/agents/$profileId/$agentType/post/$postId': typeof AuthenticatedAgentsProfileIdAgentTypePostPostIdRoute
@@ -1062,6 +1082,7 @@ export interface FileRoutesById {
   '/_authenticated/agents/$profileId/$agentType/knowledge-hub': typeof AuthenticatedAgentsProfileIdAgentTypeKnowledgeHubRoute
   '/_authenticated/agents/$profileId/$agentType/leads': typeof AuthenticatedAgentsProfileIdAgentTypeLeadsRoute
   '/_authenticated/agents/$profileId/$agentType/queue': typeof AuthenticatedAgentsProfileIdAgentTypeQueueRoute
+  '/_authenticated/agents/$profileId/$agentType/replies': typeof AuthenticatedAgentsProfileIdAgentTypeRepliesRoute
   '/_authenticated/agents/$profileId/$agentType/settings': typeof AuthenticatedAgentsProfileIdAgentTypeSettingsRoute
   '/_authenticated/agents/$profileId/$agentType/stats': typeof AuthenticatedAgentsProfileIdAgentTypeStatsRoute
   '/_authenticated/agents/$profileId/$agentType/post/$postId': typeof AuthenticatedAgentsProfileIdAgentTypePostPostIdRoute
@@ -1120,6 +1141,7 @@ export interface FileRouteTypes {
     | '/agents/$profileId/$agentType/knowledge-hub'
     | '/agents/$profileId/$agentType/leads'
     | '/agents/$profileId/$agentType/queue'
+    | '/agents/$profileId/$agentType/replies'
     | '/agents/$profileId/$agentType/settings'
     | '/agents/$profileId/$agentType/stats'
     | '/agents/$profileId/$agentType/post/$postId'
@@ -1173,6 +1195,7 @@ export interface FileRouteTypes {
     | '/agents/$profileId/$agentType/knowledge-hub'
     | '/agents/$profileId/$agentType/leads'
     | '/agents/$profileId/$agentType/queue'
+    | '/agents/$profileId/$agentType/replies'
     | '/agents/$profileId/$agentType/settings'
     | '/agents/$profileId/$agentType/stats'
     | '/agents/$profileId/$agentType/post/$postId'
@@ -1228,6 +1251,7 @@ export interface FileRouteTypes {
     | '/_authenticated/agents/$profileId/$agentType/knowledge-hub'
     | '/_authenticated/agents/$profileId/$agentType/leads'
     | '/_authenticated/agents/$profileId/$agentType/queue'
+    | '/_authenticated/agents/$profileId/$agentType/replies'
     | '/_authenticated/agents/$profileId/$agentType/settings'
     | '/_authenticated/agents/$profileId/$agentType/stats'
     | '/_authenticated/agents/$profileId/$agentType/post/$postId'
@@ -1507,6 +1531,7 @@ export const routeTree = rootRoute
         "/_authenticated/agents/$profileId/$agentType/knowledge-hub",
         "/_authenticated/agents/$profileId/$agentType/leads",
         "/_authenticated/agents/$profileId/$agentType/queue",
+        "/_authenticated/agents/$profileId/$agentType/replies",
         "/_authenticated/agents/$profileId/$agentType/settings",
         "/_authenticated/agents/$profileId/$agentType/stats",
         "/_authenticated/agents/$profileId/$agentType/post/$postId"
@@ -1530,6 +1555,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/agents/$profileId/$agentType/queue": {
       "filePath": "_authenticated/agents/$profileId/$agentType/queue.tsx",
+      "parent": "/_authenticated/agents/$profileId/$agentType"
+    },
+    "/_authenticated/agents/$profileId/$agentType/replies": {
+      "filePath": "_authenticated/agents/$profileId/$agentType/replies.tsx",
       "parent": "/_authenticated/agents/$profileId/$agentType"
     },
     "/_authenticated/agents/$profileId/$agentType/settings": {
