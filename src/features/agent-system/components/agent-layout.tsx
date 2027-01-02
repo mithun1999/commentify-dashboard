@@ -1,11 +1,17 @@
 import { type ReactNode, useMemo } from 'react'
-import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearch,
+} from '@tanstack/react-router'
 import {
   IconAlertTriangle,
   IconArrowLeft,
   IconClock,
   IconLock,
 } from '@tabler/icons-react'
+import { getReadableErrorMessage } from '@/lib/connection-recovery'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -19,28 +25,28 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import ProfileListError from '@/components/profile-list-error'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { getReadableErrorMessage } from '@/lib/connection-recovery'
-import { useCurrentAgent } from '../hooks/use-current-agent'
-import { useGetAgentRunStatus } from '../query/agent-run.query'
-import { hasLivePlanTier, isPostingAgentSlug } from '../registry'
-import { useGetUserQuery } from '@/features/auth/query/user.query'
 import { useAiKeysQuery } from '@/features/ai-keys/query/ai-keys.query'
 import {
   lastRunAiKeyMessage,
   lastRunAiKeyProblem,
 } from '@/features/ai-keys/utils/ai-key-readiness'
-import { ProfileStatusEnum } from '@/features/users/enum/profile.enum'
-import { AgentPauseButton } from './agent-pause-button'
-import { AgentReconnectBanner } from './agent-reconnect-banner'
-import { AgentNeedsAttentionBanner } from './agent-needs-attention-banner'
-import { AgentApprovalBanner } from './agent-approval-banner'
-import { useOnboardingStatus } from '@/features/post-generator/query/post-generator.query'
+import { useGetUserQuery } from '@/features/auth/query/user.query'
+import { useRepliesOverview } from '@/features/own-post-replies/query/own-post-replies.query'
 import { PostingOnboarding } from '@/features/post-generator/components/posting-onboarding'
+import { useOnboardingStatus } from '@/features/post-generator/query/post-generator.query'
+import { ProfileStatusEnum } from '@/features/users/enum/profile.enum'
+import { useCurrentAgent } from '../hooks/use-current-agent'
+import { useGetAgentRunStatus } from '../query/agent-run.query'
+import { hasLivePlanTier, isPostingAgentSlug } from '../registry'
 import {
   getJobTiming,
   getNextRunTime,
   formatNextRunRelative,
 } from '../utils/next-run'
+import { AgentApprovalBanner } from './agent-approval-banner'
+import { AgentNeedsAttentionBanner } from './agent-needs-attention-banner'
+import { AgentPauseButton } from './agent-pause-button'
+import { AgentReconnectBanner } from './agent-reconnect-banner'
 
 const COMMENTING_TABS = [
   { value: 'stats', label: 'Stats' },
@@ -64,6 +70,10 @@ const POSTING_TABS = [
   { value: 'knowledge-hub', label: 'Knowledge Hub' },
   { value: 'settings', label: 'Settings' },
 ]
+
+// On a LinkedIn account's agents, before Settings: answers to comments on the
+// account's own posts. Only there once the API says the account has it.
+const REPLIES_TAB = { value: 'replies', label: 'Replies' }
 
 // A pause the owner made outranks the profile's own state, except a broken
 // session - that one has to stay visible because it needs a reconnect.
@@ -109,12 +119,18 @@ function statusVariant(
 }
 
 export function AgentLayout({ children }: { children: ReactNode }) {
-  const { agent, profile, agentTypeDef, listState, listError, isFetching, refetch } =
-    useCurrentAgent()
+  const {
+    agent,
+    profile,
+    agentTypeDef,
+    listState,
+    listError,
+    isFetching,
+    refetch,
+  } = useCurrentAgent()
   const { data: user } = useGetUserQuery()
   // Only once the user is loaded, so a Pro account never sees the lock flash.
-  const leadsLocked =
-    Boolean(user) && !hasLivePlanTier(user, 'comment', 'pro')
+  const leadsLocked = Boolean(user) && !hasLivePlanTier(user, 'comment', 'pro')
   const location = useLocation()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as {
@@ -127,6 +143,9 @@ export function AgentLayout({ children }: { children: ReactNode }) {
   const { data: onboardingStatus, isLoading: isLoadingOnboarding } =
     useOnboardingStatus(isPostingAgent ? agent?.profileId : undefined)
   const onboardingComplete = !isPostingAgent || onboardingStatus?.completed
+  const { data: replies } = useRepliesOverview(
+    agent?.platform === 'linkedin' ? agent.profileId : undefined
+  )
 
   // A scheduled run that could not start on the account's own AI keys only
   // shows as a failed run, so say so by the next run time. Only accounts on
@@ -189,11 +208,15 @@ export function AgentLayout({ children }: { children: ReactNode }) {
   }, [agent.status, agent.isPaused, jobTiming, isPostingAgent])
   const isSalesAgent =
     agent.platform === 'linkedin' && agent.agentMode === 'sales'
-  const tabs = isPostingAgent
+  const agentTabs = isPostingAgent
     ? POSTING_TABS
     : isSalesAgent
       ? SALES_TABS
       : COMMENTING_TABS
+  const tabs = replies?.available
+    ? [...agentTabs.slice(0, -1), REPLIES_TAB, ...agentTabs.slice(-1)]
+    : agentTabs
+  const repliesToReview = replies?.counts?.review ?? 0
   const defaultTab = isPostingAgent ? 'calendar' : 'queue'
 
   const activeTab = tabs.reduce((match, tab) => {
@@ -217,7 +240,7 @@ export function AgentLayout({ children }: { children: ReactNode }) {
             </Button>
             <Icon className='size-5' />
             <div>
-              <h1 className='text-sm font-semibold leading-tight'>
+              <h1 className='text-sm leading-tight font-semibold'>
                 {agentTypeDef.name}
               </h1>
               <p className='text-muted-foreground text-xs'>
@@ -233,7 +256,9 @@ export function AgentLayout({ children }: { children: ReactNode }) {
         <Main>
           <PostingOnboarding
             profileId={agent.profileId}
-            platform={agentTypeDef.platform === 'twitter' ? 'twitter' : 'linkedin'}
+            platform={
+              agentTypeDef.platform === 'twitter' ? 'twitter' : 'linkedin'
+            }
             onComplete={() =>
               navigate({
                 to: `${basePath}/calendar` as string,
@@ -267,7 +292,7 @@ export function AgentLayout({ children }: { children: ReactNode }) {
             </Button>
             <Icon className='size-5' />
             <div>
-              <h1 className='text-sm font-semibold leading-tight'>
+              <h1 className='text-sm leading-tight font-semibold'>
                 {agentTypeDef.name}
               </h1>
               <p className='text-muted-foreground text-xs'>
@@ -280,7 +305,7 @@ export function AgentLayout({ children }: { children: ReactNode }) {
             <ProfileDropdown />
           </div>
         </Header>
-        <main className='peer-[.header-fixed]/header:mt-16 fixed-main flex grow flex-col overflow-hidden'>
+        <main className='fixed-main flex grow flex-col overflow-hidden peer-[.header-fixed]/header:mt-16'>
           {children}
         </main>
       </>
@@ -298,12 +323,10 @@ export function AgentLayout({ children }: { children: ReactNode }) {
           </Button>
           <Icon className='size-5' />
           <div>
-            <h1 className='text-sm font-semibold leading-tight'>
+            <h1 className='text-sm leading-tight font-semibold'>
               {agentTypeDef.name}
             </h1>
-            <p className='text-muted-foreground text-xs'>
-              {agent.profileName}
-            </p>
+            <p className='text-muted-foreground text-xs'>{agent.profileName}</p>
           </div>
           <Badge variant={statusVariant(agent.status, agent.isPaused)}>
             {statusLabel(agent.status, agent.isPaused)}
@@ -348,6 +371,9 @@ export function AgentLayout({ children }: { children: ReactNode }) {
                 <TabsTrigger key={tab.value} value={tab.value} asChild>
                   <Link to={`${basePath}/${tab.value}` as string}>
                     {tab.label}
+                    {tab.value === 'replies' &&
+                      repliesToReview > 0 &&
+                      ` (${repliesToReview})`}
                     {locked && (
                       <IconLock
                         aria-label='Pro feature'
