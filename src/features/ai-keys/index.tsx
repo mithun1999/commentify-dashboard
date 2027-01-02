@@ -1,9 +1,16 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { AiKeysForm } from './components/ai-keys-form'
+import { AiModelsForm } from './components/ai-models-form'
 import { useAiStarterQuery } from './query/ai-keys.query'
 import { starterBannerMessage } from './utils/ai-key-readiness'
 
@@ -48,6 +55,18 @@ export default function AiKeys() {
           </CardHeader>
           <CardContent>
             <AiKeysForm />
+          </CardContent>
+        </Card>
+
+        <Card className='mt-6 max-w-2xl'>
+          <CardHeader>
+            <CardTitle>AI models</CardTitle>
+            <CardDescription>
+              Choose the model for each job, or leave it to us.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AiModelsForm />
           </CardContent>
         </Card>
       </Main>
